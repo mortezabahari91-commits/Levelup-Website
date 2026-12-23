@@ -3,6 +3,7 @@ import type { BookManuscript } from '../../../utils/reader';
 export const manuscript: BookManuscript = {
     bookId: 'tracy-financial-independence',
     totalSampleChapters: 8,
+  pdfUrl: '/assets/books/tracy-financial-independence/pdf/tracy-financial-independence.pdf',
     chapters: [
       {
         id: 'fi-intro',
