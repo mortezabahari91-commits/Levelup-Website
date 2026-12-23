@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, RotateCcw, Search, ShoppingBag, X } from 'lucide-react';
+import { BookOpen, Check, RotateCcw, Search, ShoppingBag, X } from 'lucide-react';
 import {
   FORMAT_LABELS,
   type Product,
   type ProductFormat,
   type Speaker,
 } from '../data/catalog';
+import { READABLE_BOOK_IDS } from '../data/books';
 import {
   filterProducts,
   formatToman,
@@ -13,15 +14,19 @@ import {
   type CatalogFilterState,
   type SortMode,
 } from '../utils/catalog';
+import type { BookProgressRecord } from '../utils/reader';
 import { ProductArtwork } from './ProductArtwork';
 
 interface CatalogHubProps {
   speakers: Speaker[];
   products: Product[];
   filter: CatalogFilterState;
+  unlockedBookIds: Set<string>;
+  progressMap: Record<string, BookProgressRecord>;
   onChangeFilter: (next: CatalogFilterState) => void;
   onResetFilter: () => void;
   onOpenProduct: (product: Product) => void;
+  onOpenReader: (product: Product) => void;
   onAddToCart: (product: Product) => void;
 }
 
@@ -31,9 +36,12 @@ export function CatalogHub({
   speakers,
   products,
   filter,
+  unlockedBookIds,
+  progressMap,
   onChangeFilter,
   onResetFilter,
   onOpenProduct,
+  onOpenReader,
   onAddToCart,
 }: CatalogHubProps) {
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
@@ -248,6 +256,9 @@ export function CatalogHub({
             {filteredProducts.map((product) => {
               const speaker = speakerMap[product.speakerId];
               const isAdded = justAddedId === product.id;
+              const isReadableBook = product.format === 'book' && READABLE_BOOK_IDS.has(product.id);
+              const isUnlocked = isReadableBook && unlockedBookIds.has(product.id);
+              const bookProg = isReadableBook ? progressMap[product.id] : undefined;
 
               return (
                 <article
@@ -261,6 +272,19 @@ export function CatalogHub({
                       {/* Unboxed metadata line (zero static pills) */}
                       <p className="tabular-fa text-xs font-medium text-[#9a9890]">
                         {product.formatLabelFa} · {speaker?.nameFa ?? 'لول‌آپ'} · {product.metaText}
+                        {isReadableBook && (
+                          <>
+                            {' '}
+                            ·{' '}
+                            <span className="text-[#FFD400]">
+                              {isUnlocked
+                                ? bookProg
+                                  ? `خریداری‌شده · ${toPersianDigits(bookProg.percentComplete)}٪`
+                                  : 'نسخه کامل باز است'
+                                : 'نمونه رایگان'}
+                            </span>
+                          </>
+                        )}
                       </p>
 
                       <h3 className="mt-2 text-lg font-black leading-snug text-[#ecebe6] transition-colors group-hover:text-[#FFD400]">
@@ -274,49 +298,99 @@ export function CatalogHub({
 
                     <div className="space-y-4 border-t border-[rgba(236,235,230,0.09)] pt-4">
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-xs text-[#9a9890]">قیمت نسخهٔ فارسی</span>
+                        <span className="text-xs text-[#9a9890]">
+                          {product.priceToman === 0
+                            ? 'انتشار رایگان لول‌آپ'
+                            : isUnlocked
+                              ? 'دسترسی آنلاین فعال'
+                              : 'قیمت نسخهٔ فارسی'}
+                        </span>
                         <p className="tabular-fa text-lg font-black text-[#ecebe6]">
-                          {formatToman(product.priceToman)}{' '}
-                          <span className="text-xs font-medium text-[#9a9890]">تومان</span>
+                          {product.priceToman === 0 ? (
+                            <span className="text-[#FFD400]">رایگان</span>
+                          ) : (
+                            <>
+                              {formatToman(product.priceToman)}{' '}
+                              <span className="text-xs font-medium text-[#9a9890]">تومان</span>
+                            </>
+                          )}
                         </p>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5">
+                        {isReadableBook ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenReader(product)}
+                            className="relative z-10 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[rgba(255,212,0,0.45)] bg-[#FFD400]/10 px-3 py-2 text-xs font-bold text-[#FFD400] transition-colors hover:bg-[#FFD400]/20"
+                          >
+                            <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span className="whitespace-nowrap">
+                              {isUnlocked
+                                ? bookProg
+                                  ? 'ادامه مطالعه'
+                                  : 'شروع مطالعه'
+                                : 'نمونه رایگان'}
+                            </span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onOpenProduct(product)}
+                            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[rgba(236,235,230,0.2)] px-3 py-2 text-xs font-bold text-[#ecebe6] transition-colors hover:border-[#ecebe6] hover:bg-[rgba(236,235,230,0.06)] before:absolute before:inset-0 before:z-0 before:content-['']"
+                          >
+                            <span className="relative z-10">
+                              جزئیات اثر
+                              <span className="sr-only"> {product.titleFa}</span>
+                            </span>
+                          </button>
+                        )}
+
+                        {isUnlocked ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenProduct(product)}
+                            className="relative z-10 inline-flex min-h-[44px] items-center justify-center rounded-full border border-[rgba(236,235,230,0.2)] px-3 py-2 text-xs font-bold text-[#ecebe6] transition-colors hover:border-[#ecebe6] hover:bg-[rgba(236,235,230,0.06)]"
+                          >
+                            جزئیات اثر
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleQuickAdd(product)}
+                            className={`relative z-10 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-black transition-colors ${
+                              isAdded
+                                ? 'bg-[#ecebe6] text-[#080808]'
+                                : 'bg-[#FFD400] text-[#080808] hover:bg-[#ffe040]'
+                            }`}
+                          >
+                            {isAdded ? (
+                              <>
+                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>اضافه شد</span>
+                              </>
+                            ) : (
+                              <>
+                                <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>
+                                  افزودن به سبد
+                                  <span className="sr-only"> {product.titleFa}</span>
+                                </span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+
+                      {isReadableBook && !isUnlocked && (
                         <button
                           type="button"
                           onClick={() => onOpenProduct(product)}
-                          className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[rgba(236,235,230,0.2)] px-3 py-2 text-xs font-bold text-[#ecebe6] transition-colors hover:border-[#ecebe6] hover:bg-[rgba(236,235,230,0.06)] before:absolute before:inset-0 before:z-0 before:content-['']"
+                          className="relative z-10 w-full text-center text-[11px] font-bold text-[#9a9890] underline underline-offset-4 transition-colors hover:text-[#ecebe6]"
                         >
-                          <span className="relative z-10">
-                            جزئیات اثر
-                            <span className="sr-only"> {product.titleFa}</span>
-                          </span>
+                          مشاهده جزئیات و سرفصل‌های «{product.titleFa}»
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleQuickAdd(product)}
-                          className={`relative z-10 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-black transition-colors ${
-                            isAdded
-                              ? 'bg-[#ecebe6] text-[#080808]'
-                              : 'bg-[#FFD400] text-[#080808] hover:bg-[#ffe040]'
-                          }`}
-                        >
-                          {isAdded ? (
-                            <>
-                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>اضافه شد</span>
-                            </>
-                          ) : (
-                            <>
-                              <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>
-                                افزودن به سبد
-                                <span className="sr-only"> {product.titleFa}</span>
-                              </span>
-                            </>
-                          )}
-                        </button>
-                      </div>
+                      )}
                     </div>
                   </div>
                 </article>

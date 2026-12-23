@@ -116,3 +116,39 @@ html.rm *, html.rm *::before, html.rm *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
 }
+
+/* Scoped online book reader theme and typography surfaces */
+.reader-stage {
+  background-color: var(--r-bg);
+  color: var(--r-ink);
+  filter: brightness(var(--r-brightness, 1));
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reader-prose {
+  font-family: var(--r-font);
+  font-size: var(--r-size);
+  line-height: var(--r-lh);
+  text-align: var(--r-align);
+}
+
+.reader-prose ::selection {
+  background-color: var(--r-accent);
+  color: #080808;
+}
+
+@keyframes reader-jump-flash {
+  0% {
+    background-color: var(--r-accent-soft);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.reader-block-flash {
+  animation: reader-jump-flash 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 0.5rem;
+}
+

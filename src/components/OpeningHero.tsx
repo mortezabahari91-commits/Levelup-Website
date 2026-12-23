@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { ArrowDownLeft } from 'lucide-react';
+import { ArrowDownLeft, BookOpen } from 'lucide-react';
 import { formatToman, toPersianDigits } from '../utils/catalog';
 
 const FOLLOWER_COUNT = 9300;
@@ -10,6 +10,8 @@ interface OpeningHeroProps {
   speakerCount: number;
   productCount: number;
   reducedMotion: boolean;
+  publishedBookTitle?: string;
+  onReadPublishedBook?: () => void;
   onExploreSpeakers: () => void;
   onExploreCatalog: () => void;
 }
@@ -18,6 +20,8 @@ export function OpeningHero({
   speakerCount,
   productCount,
   reducedMotion,
+  publishedBookTitle,
+  onReadPublishedBook,
   onExploreSpeakers,
   onExploreCatalog,
 }: OpeningHeroProps) {
@@ -142,8 +146,22 @@ export function OpeningHero({
           </button>
         </div>
 
+        {/* First Published Book Direct Reader Entry */}
+        {publishedBookTitle && onReadPublishedBook && (
+          <div className="hero-actions mt-5">
+            <button
+              type="button"
+              onClick={onReadPublishedBook}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#FFD400]/45 bg-[#FFD400]/10 px-5 py-2 text-xs font-bold text-[#FFD400] transition-colors hover:bg-[#FFD400] hover:text-[#080808] sm:text-sm"
+            >
+              <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>مطالعه اولین کتاب منتشرشده: «{publishedBookTitle}»</span>
+            </button>
+          </div>
+        )}
+
         {/* Clean unboxed proof metadata line (zero pills) */}
-        <div className="hero-actions mt-10 flex flex-wrap items-center justify-center gap-3 text-xs font-medium text-[#9a9890] md:text-sm">
+        <div className="hero-actions mt-8 flex flex-wrap items-center justify-center gap-3 text-xs font-medium text-[#9a9890] md:text-sm">
           <span className="tabular-fa">{toPersianDigits(speakerCount)} سخنران و مجموعه</span>
           <span aria-hidden="true">·</span>
           <span className="tabular-fa">{toPersianDigits(productCount)} کتاب، سمینار و کتاب صوتی</span>

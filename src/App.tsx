@@ -31,9 +31,26 @@ import { ProductDetailModal } from './components/ProductDetailModal';
 import { CartDrawer } from './components/CartDrawer';
 import { ClipModal } from './components/ClipModal';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { LibraryDrawer } from './components/LibraryDrawer';
+import { BookReaderModal } from './components/reader/BookReaderModal';
+import { READABLE_BOOK_IDS } from './data/books';
+import {
+  DEFAULT_READER_PREFS,
+  sanitizeReaderAnnotations,
+  sanitizeReaderPrefs,
+  sanitizeReaderProgress,
+  type BookProgressRecord,
+  type ReaderAnnotationsStore,
+  type ReaderBookmark,
+  type ReaderHighlight,
+  type ReaderPreferences,
+} from './utils/reader';
 
 const CART_STORAGE_KEY = 'lu_cart';
 const ORDERS_STORAGE_KEY = 'lu_orders';
+const READER_PREFS_KEY = 'lu_reader_prefs';
+const READER_PROGRESS_KEY = 'lu_reader_progress';
+const READER_ANNOTATIONS_KEY = 'lu_reader_annotations';
 
 const DEFAULT_FILTER: CatalogFilterState = {
   speakerId: 'all',
@@ -81,14 +98,62 @@ function readStoredOrders(): OrderRecord[] {
   }
 }
 
+function readStoredReaderPrefs(): ReaderPreferences {
+  try {
+    const raw = window.localStorage.getItem(READER_PREFS_KEY);
+    if (!raw) {
+      const isMobileViewport =
+        typeof window !== 'undefined' && window.matchMedia?.('(max-width: 767px)').matches;
+      if (isMobileViewport) {
+        return {
+          ...DEFAULT_READER_PREFS,
+          layoutMode: 'paged',
+          themePreset: 'sepia',
+        };
+      }
+      return DEFAULT_READER_PREFS;
+    }
+    return sanitizeReaderPrefs(JSON.parse(raw));
+  } catch {
+    return DEFAULT_READER_PREFS;
+  }
+}
+
+function readStoredReaderProgress(): Record<string, BookProgressRecord> {
+  try {
+    const raw = window.localStorage.getItem(READER_PROGRESS_KEY);
+    if (!raw) return {};
+    return sanitizeReaderProgress(JSON.parse(raw), READABLE_BOOK_IDS);
+  } catch {
+    return {};
+  }
+}
+
+function readStoredReaderAnnotations(): ReaderAnnotationsStore {
+  try {
+    const raw = window.localStorage.getItem(READER_ANNOTATIONS_KEY);
+    if (!raw) return { bookmarks: [], highlights: [] };
+    return sanitizeReaderAnnotations(JSON.parse(raw), READABLE_BOOK_IDS);
+  } catch {
+    return { bookmarks: [], highlights: [] };
+  }
+}
+
 export function App() {
   const [reducedMotion] = useState<boolean>(readInitialReducedMotion);
   const [activeSpeakerId, setActiveSpeakerId] = useState<string>(readInitialSpeakerId);
   const [catalogFilter, setCatalogFilter] = useState<CatalogFilterState>(DEFAULT_FILTER);
   const [cart, setCart] = useState<CartItem[]>(readStoredCart);
   const [orders, setOrders] = useState<OrderRecord[]>(readStoredOrders);
+  const [readerPrefs, setReaderPrefs] = useState<ReaderPreferences>(readStoredReaderPrefs);
+  const [readerProgress, setReaderProgress] =
+    useState<Record<string, BookProgressRecord>>(readStoredReaderProgress);
+  const [readerAnnotations, setReaderAnnotations] =
+    useState<ReaderAnnotationsStore>(readStoredReaderAnnotations);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedClip, setSelectedClip] = useState<ClipItem | null>(null);
+  const [activeReaderBook, setActiveReaderBook] = useState<Product | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<string>('opening');
@@ -102,7 +167,7 @@ export function App() {
     }
   }, [reducedMotion]);
 
-  // Persist cart & orders to localStorage
+  // Persist cart, orders, and reader data to localStorage
   useEffect(() => {
     try {
       window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
@@ -118,6 +183,30 @@ export function App() {
       /* ignore storage errors */
     }
   }, [orders]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(READER_PREFS_KEY, JSON.stringify(readerPrefs));
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [readerPrefs]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(READER_PROGRESS_KEY, JSON.stringify(readerProgress));
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [readerProgress]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(READER_ANNOTATIONS_KEY, JSON.stringify(readerAnnotations));
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [readerAnnotations]);
 
   // Deep-link scroll on initial #speaker/<slug> load and hash navigation
   useEffect(() => {
@@ -154,20 +243,26 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [reducedMotion]);
 
-  // Global Escape handler for modals and drawer
+  // Global Escape handler for modals and drawers (BookReaderModal handles its own Escape)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || activeReaderBook) return;
       if (cartOpen) setCartOpen(false);
+      else if (libraryOpen) setLibraryOpen(false);
       else if (selectedProduct) setSelectedProduct(null);
       else if (selectedClip) setSelectedClip(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [cartOpen, selectedProduct, selectedClip]);
+  }, [activeReaderBook, cartOpen, libraryOpen, selectedProduct, selectedClip]);
 
   // Lock background page scroll while any modal or slide-over drawer is open
-  const hasOverlayOpen = cartOpen || Boolean(selectedProduct) || Boolean(selectedClip);
+  const hasOverlayOpen =
+    cartOpen ||
+    libraryOpen ||
+    Boolean(selectedProduct) ||
+    Boolean(selectedClip) ||
+    Boolean(activeReaderBook);
   useEffect(() => {
     if (!hasOverlayOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -204,6 +299,28 @@ export function App() {
   const activeSpeaker = useMemo(
     () => getSpeakerById(activeSpeakerId) ?? SPEAKERS[0],
     [activeSpeakerId]
+  );
+
+  const unlockedBookIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const prod of PRODUCTS) {
+      if (prod.format === 'book' && prod.priceToman === 0 && READABLE_BOOK_IDS.has(prod.id)) {
+        ids.add(prod.id);
+      }
+    }
+    for (const order of orders) {
+      for (const item of order.items) {
+        if (READABLE_BOOK_IDS.has(item.productId)) {
+          ids.add(item.productId);
+        }
+      }
+    }
+    return ids;
+  }, [orders]);
+
+  const firstPublishedBook = useMemo(
+    () => getProductById('tracy-financial-independence'),
+    []
   );
 
   const cartCount = useMemo(() => calculateCartCount(cart), [cart]);
@@ -244,12 +361,37 @@ export function App() {
 
   const handleOpenCart = useCallback(() => {
     setToastMsg(null);
+    setLibraryOpen(false);
     setCartOpen(true);
+  }, []);
+
+  const handleOpenLibrary = useCallback(() => {
+    setToastMsg(null);
+    setCartOpen(false);
+    setLibraryOpen(true);
+  }, []);
+
+  const handleOpenReader = useCallback((book: Product) => {
+    if (!READABLE_BOOK_IDS.has(book.id)) return;
+    setToastMsg(null);
+    setSelectedProduct(null);
+    setLibraryOpen(false);
+    setCartOpen(false);
+    setActiveReaderBook(book);
   }, []);
 
   const handleAddToCart = useCallback((product: Product) => {
     setCart((prev) => addToCart(prev, product.id));
     setToastMsg(`«${product.titleFa}» به سبد خرید اضافه شد.`);
+  }, []);
+
+  const handleUnlockCheckout = useCallback((book: Product) => {
+    setCart((prev) => {
+      const exists = prev.some((item) => item.productId === book.id);
+      return exists ? prev : addToCart(prev, book.id);
+    });
+    setActiveReaderBook(null);
+    setCartOpen(true);
   }, []);
 
   useEffect(() => {
@@ -271,6 +413,61 @@ export function App() {
     setCart([]);
   }, []);
 
+  const handleSaveBookProgress = useCallback((record: BookProgressRecord) => {
+    setReaderProgress((prev) => ({
+      ...prev,
+      [record.bookId]: record,
+    }));
+  }, []);
+
+  const handleAddBookmark = useCallback((bm: Omit<ReaderBookmark, 'id' | 'createdAt'>) => {
+    const newBookmark: ReaderBookmark = {
+      ...bm,
+      id: `bm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      createdAt: new Date().toISOString(),
+    };
+    setReaderAnnotations((prev) => ({
+      ...prev,
+      bookmarks: [newBookmark, ...prev.bookmarks],
+    }));
+  }, []);
+
+  const handleRemoveBookmark = useCallback((bookmarkId: string) => {
+    setReaderAnnotations((prev) => ({
+      ...prev,
+      bookmarks: prev.bookmarks.filter((b) => b.id !== bookmarkId),
+    }));
+  }, []);
+
+  const handleAddHighlight = useCallback((hl: Omit<ReaderHighlight, 'id' | 'createdAt'>) => {
+    const newHighlight: ReaderHighlight = {
+      ...hl,
+      id: `hl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      createdAt: new Date().toISOString(),
+    };
+    setReaderAnnotations((prev) => ({
+      ...prev,
+      highlights: [newHighlight, ...prev.highlights],
+    }));
+  }, []);
+
+  const handleUpdateHighlight = useCallback(
+    (highlightId: string, patch: Partial<Pick<ReaderHighlight, 'color' | 'noteFa'>>) => {
+      setReaderAnnotations((prev) => ({
+        ...prev,
+        highlights: prev.highlights.map((h) => (h.id === highlightId ? { ...h, ...patch } : h)),
+      }));
+    },
+    []
+  );
+
+  const handleRemoveHighlight = useCallback((highlightId: string) => {
+    setReaderAnnotations((prev) => ({
+      ...prev,
+      highlights: prev.highlights.filter((h) => h.id !== highlightId),
+    }));
+  }, []);
+
   return (
     <div className="min-h-svh bg-[#080808] text-[#ecebe6]">
       <div className="film-grain" aria-hidden="true" />
@@ -278,6 +475,7 @@ export function App() {
       <TopBar
         cartCount={cartCount}
         onOpenCart={handleOpenCart}
+        onOpenLibrary={handleOpenLibrary}
         onNavigate={scrollToSection}
       />
 
@@ -286,6 +484,10 @@ export function App() {
           speakerCount={SPEAKERS.length}
           productCount={PRODUCTS.length}
           reducedMotion={reducedMotion}
+          publishedBookTitle={firstPublishedBook?.titleFa}
+          onReadPublishedBook={
+            firstPublishedBook ? () => handleOpenReader(firstPublishedBook) : undefined
+          }
           onExploreSpeakers={() => scrollToSection('speakers')}
           onExploreCatalog={() => scrollToSection('catalog')}
         />
@@ -303,9 +505,12 @@ export function App() {
           speakers={SPEAKERS}
           products={PRODUCTS}
           filter={catalogFilter}
+          unlockedBookIds={unlockedBookIds}
+          progressMap={readerProgress}
           onChangeFilter={setCatalogFilter}
           onResetFilter={() => setCatalogFilter(DEFAULT_FILTER)}
           onOpenProduct={setSelectedProduct}
+          onOpenReader={handleOpenReader}
           onAddToCart={handleAddToCart}
         />
 
@@ -394,12 +599,14 @@ export function App() {
         </div>
       </footer>
 
-      {/* Modals & Slide-Over Shopping Bag */}
+      {/* Modals, Library Drawer, Book Reader & Slide-Over Shopping Bag */}
       <ProductDetailModal
         product={selectedProduct}
         speaker={selectedProduct ? getSpeakerById(selectedProduct.speakerId) : undefined}
+        unlocked={selectedProduct ? unlockedBookIds.has(selectedProduct.id) : false}
         onClose={() => setSelectedProduct(null)}
         onAddToCart={handleAddToCart}
+        onOpenReader={handleOpenReader}
       />
 
       <ClipModal
@@ -408,6 +615,44 @@ export function App() {
         relatedProduct={selectedClip ? getProductById(selectedClip.relatedProductId) : undefined}
         onClose={() => setSelectedClip(null)}
         onOpenRelatedProduct={setSelectedProduct}
+      />
+
+      <LibraryDrawer
+        open={libraryOpen}
+        products={PRODUCTS}
+        speakers={SPEAKERS}
+        unlockedBookIds={unlockedBookIds}
+        progressMap={readerProgress}
+        annotations={readerAnnotations}
+        onOpenReader={handleOpenReader}
+        onClose={() => setLibraryOpen(false)}
+      />
+
+      <BookReaderModal
+        book={activeReaderBook}
+        speaker={activeReaderBook ? getSpeakerById(activeReaderBook.speakerId) : undefined}
+        unlocked={activeReaderBook ? unlockedBookIds.has(activeReaderBook.id) : false}
+        prefs={readerPrefs}
+        progress={activeReaderBook ? readerProgress[activeReaderBook.id] : undefined}
+        bookmarks={
+          activeReaderBook
+            ? readerAnnotations.bookmarks.filter((b) => b.bookId === activeReaderBook.id)
+            : []
+        }
+        highlights={
+          activeReaderBook
+            ? readerAnnotations.highlights.filter((h) => h.bookId === activeReaderBook.id)
+            : []
+        }
+        onChangePrefs={setReaderPrefs}
+        onSaveProgress={handleSaveBookProgress}
+        onAddBookmark={handleAddBookmark}
+        onRemoveBookmark={handleRemoveBookmark}
+        onAddHighlight={handleAddHighlight}
+        onUpdateHighlight={handleUpdateHighlight}
+        onRemoveHighlight={handleRemoveHighlight}
+        onUnlockCheckout={handleUnlockCheckout}
+        onClose={() => setActiveReaderBook(null)}
       />
 
       <CartDrawer
@@ -421,12 +666,17 @@ export function App() {
         onRemoveItem={handleRemoveItem}
         onCompleteOrder={handleCompleteOrder}
         onExploreCatalog={() => scrollToSection('catalog')}
+        onOpenReader={handleOpenReader}
       />
 
-      <MobileBottomNav activeSection={activeSection} onNavigate={scrollToSection} />
+      <MobileBottomNav
+        activeSection={activeSection}
+        onNavigate={scrollToSection}
+        onOpenLibrary={handleOpenLibrary}
+      />
 
-      {/* Non-intrusive live toast on cart add (suppressed when cart drawer is already open) */}
-      {toastMsg && !cartOpen && (
+      {/* Non-intrusive live toast on cart add (suppressed when cart drawer or reader is open) */}
+      {toastMsg && !cartOpen && !activeReaderBook && (
         <div
           role="status"
           aria-live="polite"

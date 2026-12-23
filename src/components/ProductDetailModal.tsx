@@ -1,6 +1,7 @@
 import { useRef } from 'react';
-import { Check, ExternalLink, ShieldCheck, ShoppingBag, X } from 'lucide-react';
+import { BookOpen, Check, ExternalLink, ShieldCheck, ShoppingBag, X } from 'lucide-react';
 import type { Product, Speaker } from '../data/catalog';
+import { READABLE_BOOK_IDS } from '../data/books';
 import { formatToman, isSafeHttpUrl } from '../utils/catalog';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import { ProductArtwork } from './ProductArtwork';
@@ -8,15 +9,19 @@ import { ProductArtwork } from './ProductArtwork';
 interface ProductDetailModalProps {
   product: Product | null;
   speaker?: Speaker;
+  unlocked?: boolean;
   onClose: () => void;
   onAddToCart: (product: Product) => void;
+  onOpenReader: (product: Product) => void;
 }
 
 export function ProductDetailModal({
   product,
   speaker,
+  unlocked = false,
   onClose,
   onAddToCart,
+  onOpenReader,
 }: ProductDetailModalProps) {
   const dialogPanelRef = useRef<HTMLDivElement>(null);
 
@@ -24,6 +29,7 @@ export function ProductDetailModal({
 
   if (!product) return null;
 
+  const isReadableBook = product.format === 'book' && READABLE_BOOK_IDS.has(product.id);
   const safeExternalUrl = isSafeHttpUrl(product.externalBuyUrl) ? product.externalBuyUrl : undefined;
 
   return (
@@ -131,25 +137,53 @@ export function ProductDetailModal({
             {/* Desktop Price & Primary Actions (mobile uses sticky bottom bar below) */}
             <div className="hidden flex-col gap-4 border-t border-[rgba(236,235,230,0.1)] pt-5 sm:flex-row sm:items-center sm:justify-between md:flex">
               <div>
-                <p className="text-xs text-[#9a9890]">مبلغ نهایی</p>
+                <p className="text-xs text-[#9a9890]">
+                  {product.priceToman === 0 ? 'انتشار رایگان لول‌آپ' : 'مبلغ نهایی'}
+                </p>
                 <p className="tabular-fa text-2xl font-black text-[#ecebe6]">
-                  {formatToman(product.priceToman)}{' '}
-                  <span className="text-xs font-medium text-[#9a9890]">تومان</span>
+                  {product.priceToman === 0 ? (
+                    <span className="text-[#FFD400]">رایگان</span>
+                  ) : (
+                    <>
+                      {formatToman(product.priceToman)}{' '}
+                      <span className="text-xs font-medium text-[#9a9890]">تومان</span>
+                    </>
+                  )}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onAddToCart(product);
-                    onClose();
-                  }}
-                  className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#FFD400] px-6 py-2.5 text-sm font-black text-[#080808] transition-colors hover:bg-[#ffe040] sm:flex-none"
-                >
-                  <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-                  <span>افزودن به سبد خرید</span>
-                </button>
+                {isReadableBook && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenReader(product);
+                    }}
+                    className={`inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 text-xs font-black transition-colors ${
+                      unlocked
+                        ? 'bg-[#FFD400] text-[#080808] hover:bg-[#ffe040]'
+                        : 'border border-[#FFD400]/55 bg-[#FFD400]/10 text-[#FFD400] hover:bg-[#FFD400]/20'
+                    }`}
+                  >
+                    <BookOpen className="h-4 w-4" aria-hidden="true" />
+                    <span>{unlocked ? 'مطالعه کتاب کامل' : 'مطالعه نمونه رایگان'}</span>
+                  </button>
+                )}
+
+                {!unlocked && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onAddToCart(product);
+                      onClose();
+                    }}
+                    className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#FFD400] px-6 py-2.5 text-sm font-black text-[#080808] transition-colors hover:bg-[#ffe040] sm:flex-none"
+                  >
+                    <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                    <span>افزودن به سبد خرید</span>
+                  </button>
+                )}
 
                 {safeExternalUrl && (
                   <a
@@ -169,39 +203,70 @@ export function ProductDetailModal({
 
         {/* Sticky Mobile Purchase Bar (always reachable in thumb zone) */}
         <div
-          className="flex shrink-0 items-center justify-between gap-3 border-t border-[rgba(236,235,230,0.12)] bg-[#0c0c0b]/95 px-5 py-3.5 backdrop-blur-md md:hidden"
+          className="flex shrink-0 items-center justify-between gap-2.5 border-t border-[rgba(236,235,230,0.12)] bg-[#0c0c0b]/95 px-4 py-3.5 backdrop-blur-md md:hidden"
           style={{ paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom))' }}
         >
-          <div>
-            <p className="text-[11px] text-[#9a9890]">مبلغ نهایی</p>
-            <p className="tabular-fa text-lg font-black text-[#ecebe6]">
-              {formatToman(product.priceToman)}{' '}
-              <span className="text-[11px] font-medium text-[#9a9890]">تومان</span>
+          <div className="shrink-0">
+            <p className="text-[11px] text-[#9a9890]">
+              {product.priceToman === 0
+                ? 'انتشار رایگان'
+                : unlocked
+                  ? 'نسخه کامل فعال'
+                  : 'مبلغ نهایی'}
+            </p>
+            <p className="tabular-fa text-base font-black text-[#ecebe6]">
+              {product.priceToman === 0 ? (
+                <span className="text-[#FFD400]">رایگان</span>
+              ) : (
+                <>
+                  {formatToman(product.priceToman)}{' '}
+                  <span className="text-[11px] font-medium text-[#9a9890]">تومان</span>
+                </>
+              )}
             </p>
           </div>
           <div className="flex flex-1 items-center justify-end gap-2">
+            {isReadableBook && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenReader(product);
+                }}
+                className={`inline-flex min-h-[46px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-black active:scale-[0.98] ${
+                  unlocked
+                    ? 'flex-1 bg-[#FFD400] text-[#080808]'
+                    : 'border border-[#FFD400]/55 bg-[#FFD400]/12 text-[#FFD400]'
+                }`}
+              >
+                <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{unlocked ? 'مطالعه کتاب' : 'نمونه'}</span>
+              </button>
+            )}
             {safeExternalUrl && (
               <a
                 href={safeExternalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="خرید مستقیم"
-                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[rgba(236,235,230,0.2)] text-[#ecebe6] transition-colors hover:border-[#FFD400] hover:text-[#FFD400]"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[rgba(236,235,230,0.2)] text-[#ecebe6] transition-colors hover:border-[#FFD400] hover:text-[#FFD400]"
               >
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
               </a>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                onAddToCart(product);
-                onClose();
-              }}
-              className="inline-flex min-h-[48px] flex-1 max-w-[210px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#FFD400] px-5 py-2.5 text-sm font-black text-[#080808] active:scale-[0.98]"
-            >
-              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-              <span>افزودن به سبد خرید</span>
-            </button>
+            {!unlocked && (
+              <button
+                type="button"
+                onClick={() => {
+                  onAddToCart(product);
+                  onClose();
+                }}
+                className="inline-flex min-h-[46px] flex-1 max-w-[180px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#FFD400] px-4 py-2 text-xs font-black text-[#080808] active:scale-[0.98]"
+              >
+                <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>افزودن به سبد</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

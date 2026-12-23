@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
+  BookOpen,
   CheckCircle2,
   Minus,
   Plus,
@@ -9,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Product, Speaker } from '../data/catalog';
+import { READABLE_BOOK_IDS } from '../data/books';
 import {
   calculateCartTotal,
   formatToman,
@@ -32,6 +34,7 @@ interface CartDrawerProps {
   onRemoveItem: (productId: string) => void;
   onCompleteOrder: (order: OrderRecord) => void;
   onExploreCatalog: () => void;
+  onOpenReader: (book: Product) => void;
 }
 
 export function CartDrawer({
@@ -45,6 +48,7 @@ export function CartDrawer({
   onRemoveItem,
   onCompleteOrder,
   onExploreCatalog,
+  onOpenReader,
 }: CartDrawerProps) {
   const [view, setView] = useState<'bag' | 'orders'>('bag');
   const [form, setForm] = useState<CheckoutFormInput>({
@@ -211,17 +215,39 @@ export function CartDrawer({
                   <p className="mt-1.5 text-xs text-[#9a9890]">
                     {order.fullName} · {order.contact}
                   </p>
-                  <ul className="mt-3 space-y-1 border-t border-[rgba(236,235,230,0.08)] pt-2.5 text-xs text-[#ecebe6]/85">
-                    {order.items.map((item) => (
-                      <li key={item.productId} className="flex justify-between gap-2">
-                        <span>
-                          {item.titleFa} × {toPersianDigits(item.quantity)}
-                        </span>
-                        <span className="tabular-fa text-[#9a9890]">
-                          {formatToman(item.priceToman * item.quantity)}
-                        </span>
-                      </li>
-                    ))}
+                  <ul className="mt-3 space-y-2 border-t border-[rgba(236,235,230,0.08)] pt-2.5 text-xs text-[#ecebe6]/85">
+                    {order.items.map((item) => {
+                      const prod = productMap.get(item.productId);
+                      const canRead = Boolean(prod && READABLE_BOOK_IDS.has(prod.id));
+                      return (
+                        <li
+                          key={item.productId}
+                          className="flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <span>
+                              {item.titleFa} × {toPersianDigits(item.quantity)}
+                            </span>
+                            <span className="tabular-fa mr-2 text-[#9a9890]">
+                              ({formatToman(item.priceToman * item.quantity)})
+                            </span>
+                          </div>
+                          {canRead && prod && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onClose();
+                                onOpenReader(prod);
+                              }}
+                              className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full border border-[#FFD400]/55 bg-[#FFD400]/12 px-2.5 text-[11px] font-bold text-[#FFD400] transition-colors hover:bg-[#FFD400] hover:text-[#080808]"
+                            >
+                              <BookOpen className="h-3 w-3" aria-hidden="true" />
+                              <span>مطالعه</span>
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               ))}
@@ -231,8 +257,8 @@ export function CartDrawer({
               <CheckCircle2 className="h-11 w-11 text-[#FFD400]" aria-hidden="true" />
               <h3 className="font-disp mt-3 text-3xl text-[#ecebe6]">سفارش با موفقیت ثبت شد.</h3>
               <p className="mt-2 text-sm leading-relaxed text-[#9a9890]">
-                کد پیگیری سفارش تو آماده است. لینک دسترسی آثار و راهنمای دریافت به ایمیل و راه
-                ارتباطی‌ات ارسال می‌شود.
+                کد پیگیری سفارش تو آماده است. کتاب‌های خریداری‌شده همین الان در کتابخوان آنلاین به
+                صورت کامل باز شدند.
               </p>
 
               <div className="mt-5 w-full rounded-xl border border-[rgba(236,235,230,0.12)] bg-[#0b0b0a] p-4 text-right">
@@ -255,6 +281,27 @@ export function CartDrawer({
               </div>
 
               <div className="mt-6 flex w-full flex-col gap-2.5">
+                {latestOrder.items
+                  .map((item) => productMap.get(item.productId))
+                  .filter(
+                    (prod): prod is Product =>
+                      Boolean(prod && READABLE_BOOK_IDS.has(prod.id))
+                  )
+                  .map((book) => (
+                    <button
+                      key={book.id}
+                      type="button"
+                      onClick={() => {
+                        setLatestOrder(null);
+                        onClose();
+                        onOpenReader(book);
+                      }}
+                      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#FFD400] px-4 text-sm font-black text-[#080808] hover:bg-[#ffe040]"
+                    >
+                      <BookOpen className="h-4 w-4" aria-hidden="true" />
+                      <span>شروع مطالعه «{book.titleFa}»</span>
+                    </button>
+                  ))}
                 <button
                   type="button"
                   onClick={() => {
@@ -272,7 +319,7 @@ export function CartDrawer({
                     setLatestOrder(null);
                     onClose();
                   }}
-                  className="min-h-[44px] w-full rounded-full bg-[#FFD400] text-sm font-black text-[#080808] hover:bg-[#ffe040]"
+                  className="min-h-[44px] w-full rounded-full border border-[rgba(236,235,230,0.16)] text-xs font-bold text-[#9a9890] hover:text-[#ecebe6]"
                 >
                   ادامهٔ مرور سایت
                 </button>

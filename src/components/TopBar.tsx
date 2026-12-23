@@ -4,10 +4,11 @@ import { toPersianDigits } from '../utils/catalog';
 interface TopBarProps {
   cartCount: number;
   onOpenCart: () => void;
+  onOpenLibrary: () => void;
   onNavigate: (sectionId: string) => void;
 }
 
-export function TopBar({ cartCount, onOpenCart, onNavigate }: TopBarProps) {
+export function TopBar({ cartCount, onOpenCart, onOpenLibrary, onNavigate }: TopBarProps) {
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-[rgba(236,235,230,0.1)] bg-[#080808]/85 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-[1360px] items-center justify-between gap-4 px-5 md:h-16 md:gap-8 md:px-10">
@@ -24,7 +25,7 @@ export function TopBar({ cartCount, onOpenCart, onNavigate }: TopBarProps) {
           LEVEL UP
         </a>
 
-        {/* Zone 2: 4 concise single-line navigation links */}
+        {/* Zone 2: 5 concise single-line navigation links */}
         <nav
           aria-label="ناوبری اصلی"
           className="hidden items-center gap-7 text-sm font-medium text-[#9a9890] md:flex"
@@ -49,6 +50,13 @@ export function TopBar({ cartCount, onOpenCart, onNavigate }: TopBarProps) {
           >
             کاتالوگ
           </a>
+          <button
+            type="button"
+            onClick={onOpenLibrary}
+            className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-1 transition-colors hover:text-[#FFD400]"
+          >
+            کتابخانه
+          </button>
           <a
             href="#clips"
             onClick={(e) => {
