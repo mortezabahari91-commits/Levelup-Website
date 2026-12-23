@@ -7,8 +7,9 @@
   "scripts": {
     "dev": "vite --port 3000 --host 0.0.0.0",
     "start": "vite preview --port 3000 --host 0.0.0.0",
-    "build": "vite build",
-    "lint": "tsc --noEmit"
+    "build": "npm run validate:tracy-book && vite build",
+    "lint": "tsc --noEmit",
+    "validate:tracy-book": "tsx scripts/validate-tracy-book.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
