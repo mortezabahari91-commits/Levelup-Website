@@ -1,192 +1,236 @@
-# Book Publishing Pipeline
+# Tracy Financial Independence — Single-Book Publishing System
 
-Status: design baseline  
-Target: Level Up | Farsi digital book library  
-Branch: `docs/book-publishing-pipeline`
+Status: scoped implementation plan  
+Project: Level Up | Farsi  
+Only in-scope book: `tracy-financial-independence`  
+Persian title: `رسیدن به استقلال مالی`  
+Source author: Brian Tracy  
+Working branch: `docs/book-publishing-pipeline`
 
-## Goal
+## 1. Scope: one book, end to end
 
-Make publishing a repeatable production workflow. A book should move from an editorial manuscript to a validated reader-ready release without manually wiring every chapter into the application.
+This project is exclusively about preparing, improving, validating, previewing, and publishing the Level Up | Farsi Persian edition of **رسیدن به استقلال مالی**.
 
-The current reader remains the rendering engine. This project adds a content workflow around it; it does not replace the reader or redesign the storefront.
+Do not build a generic multi-book CMS or publishing platform. Do not migrate, refactor, validate, or otherwise change the other five books or any other catalog products as part of this work.
 
-## Current baseline (verified in the repository)
+The existing reader and storefront stay in place. We are building a focused production workflow around this manuscript and its assets.
 
-- The reader consumes `BookManuscript` objects from `src/data/books.ts`.
-- The current manuscript contract is `bookId`, `totalSampleChapters`, optional `pdfUrl`, and ordered `chapters`.
-- Chapters contain typed content blocks: heading, paragraph, quote, exercise, image, summary, and bullets.
-- Product-facing metadata and prices live separately in `src/data/catalog.ts`.
-- Six manuscripts are registered in `BOOK_MANUSCRIPTS`.
-- The first book, `tracy-financial-independence`, is free and has a PDF asset. The other five manuscripts have sample chapters and locked chapters.
-- Reader preferences, progress, bookmarks, and highlights are persisted in browser `localStorage`.
-- Checkout/order creation is currently client-side. No server-side payment verification or authenticated content delivery was found in the inspected code.
+### Explicitly out of scope
 
-## Guiding decisions
+- The other Brian Tracy title, `tracy-book-1` / «قورباغه‌ات را قورت بده».
+- David Goggins, Jocko Willink, Bruce Lee, Level Up Originals, and all other books.
+- Generic multi-book authoring tools or a CMS.
+- New payment, account, entitlement, or subscription infrastructure.
+- Reader redesign or changes to pagination, bookmarks, highlights, search, or reading progress unless a verified issue in this book requires a minimal fix.
 
-1. **Keep the reader stable.** Do not rewrite pagination, annotations, or reader UI as part of the first publishing milestone.
-2. **Separate editorial content from storefront metadata.** Manuscripts describe the reading experience; catalog products describe how a book is presented and sold.
-3. **One canonical manuscript per book.** Avoid maintaining a manuscript in two places.
-4. **Validate before preview and build.** Broken IDs, missing images, invalid chapter order, and incorrect sample configuration should fail early.
-5. **Keep the first version deliberately small.** No CMS, database, account system, or payment integration is required to establish the publishing pipeline.
-6. **Treat paid-content security as a release blocker.** Hiding a chapter in React is not access control if its text is already shipped in the public JavaScript bundle.
+## 2. Verified current state
 
-## Proposed content layout
+The existing project already contains this book in `src/data/books.ts` under the key `tracy-financial-independence`.
 
-Introduce this gradually, one book at a time:
+Its current manuscript configuration is:
+
+| Property | Current value |
+|---|---|
+| Product/manuscript ID | `tracy-financial-independence` |
+| Product title | رسیدن به استقلال مالی |
+| Author/speaker | برایان تریسی / Brian Tracy |
+| Product price | Free (0 Toman) |
+| Chapter entries in reader | 8 |
+| Main book chapters | 7 |
+| Introduction | 1 |
+| Sample chapters | 8 of 8 |
+| PDF | Existing downloadable PDF |
+| Inline figures | 4 |
+| Reader block types used | heading, paragraph, quote, exercise, image, summary |
+
+The eight reader entries are the introduction plus seven main chapters:
+
+1. خوش آمدید به خانواده @Levelup.farsi
+2. دوران طلایی ثروت‌آفرینی
+3. قوانین ساده رسیدن به استقلال مالی
+4. برای پول ارزش قائل باشید
+5. از قانون تجمع برای ثروتمند شدن استفاده کنید
+6. از دو قانون بزرگ ثروت استفاده کنید
+7. اولین قانون برای رسیدن به موفقیت، صرفه‌جویی است
+8. صبور باشید
+
+The catalog describes the book as seven chapters. That is consistent with the reader having one introductory entry plus seven book chapters; preserve this distinction in UI copy and metadata rather than incorrectly presenting the introduction as an eighth main chapter.
+
+### Existing assets
+
+The manuscript references four figures under:
+
+```text
+/assets/books/financial-independence/fig_1.jpg
+/assets/books/financial-independence/fig_2.jpg
+/assets/books/financial-independence/fig_3.jpg
+/assets/books/financial-independence/fig_4.jpg
+```
+
+The manuscript also references an existing PDF:
+
+```text
+/assets/aistudio/________________________Levelup.farsi_41e1b326.pdf
+```
+
+These are existing project assets. Do not rename, relocate, recompress, or replace them without first verifying all references and previewing the result.
+
+## 3. Core principle
+
+**One canonical manuscript, one publishing workflow, one book.**
+
+The manuscript must not be copied into a second editable source. We will move the existing content into a canonical format and adapt it back to the exact `BookManuscript` structure already consumed by the reader.
+
+The reader is the rendering engine; the publishing workflow is responsible for content integrity and release readiness.
+
+## 4. Focused target structure
+
+Start with this small structure; add files only when the implementation needs them:
 
 ```text
 src/
   content/
-    books/
-      tracy-financial-independence.json
-      goggins-book-1.json
-      ...
-    books.ts                 # temporary compatibility adapter, if needed
+    tracy-financial-independence/
+      manuscript.json       # canonical chapter and block content
+      editorial.json        # private production/review metadata
   data/
-    catalog.ts               # product/storefront metadata remains here
-    books.ts                 # legacy source, removed only after migration
+    books.ts                # compatibility export during migration
+    catalog.ts              # existing storefront product metadata
 
 scripts/
-  validate-books.ts
-  publishing/
-    validate-manuscript.ts
-    validate-assets.ts
-
-schemas/
-  book-manuscript.schema.json
+  validate-tracy-book.ts    # book-specific validation command
 
 public/
   assets/
     books/
-      <book-id>/
-        cover.webp
-        figures/
-        ...
+      financial-independence/
+        fig_1.jpg
+        fig_2.jpg
+        fig_3.jpg
+        fig_4.jpg
 ```
 
-The JSON manuscript should initially mirror the existing `BookManuscript` contract. The schema may add a `schemaVersion` wrapper during implementation, but the reader adapter must output the exact runtime shape the reader already expects.
+The canonical manuscript should use the current reader contract:
 
-Do not move all six books in one risky change. Migrate the free book first, compare the generated runtime object with the current TypeScript manuscript, and only then migrate the paid samples.
+- Manuscript: `bookId`, `totalSampleChapters`, optional `pdfUrl`, `chapters`.
+- Chapter: `id`, `index`, `titleFa`, `subtitleFa`, `readingMinutes`, `isSample`, `blocks`.
+- Block: `id`, `type`, `textFa`, with the existing optional `titleFa`, `itemsFa`, `imageUrl`, and `captionFa` fields as appropriate.
 
-## Manuscript contract
+Supported block types are exactly: `heading`, `paragraph`, `quote`, `exercise`, `image`, `summary`, and `bullets`.
 
-The canonical manuscript needs:
+Do not invent a new reader content model for this project.
 
-- `bookId`: stable ID matching exactly one `Product.id`.
-- `totalSampleChapters`: expected number of sample chapters.
-- `pdfUrl`: optional public PDF path for books that have a downloadable PDF.
-- `chapters[]`: ordered chapter records with stable IDs, integer indexes, Persian title/subtitle, reading estimate, sample flag, and content blocks.
-- Every block has a stable ID and a supported block type.
-- Block-specific fields are required only for their relevant type. For example, image blocks need an image path; bullets and summaries need items; exercises and quotes need their text.
+## 5. Publishing workflow for this book
 
-Keep price, sale status, speaker, and storefront copy in `catalog.ts`. Do not duplicate those fields in manuscript JSON.
+### Step A — Establish a trusted baseline
 
-## Publishing workflow
+- Capture the current manuscript and its rendered output before changing its source.
+- Confirm all eight chapter entries and their order.
+- Confirm all eight are currently sample/readable chapters.
+- Confirm the seven-chapter product description remains accurate.
+- Verify the PDF and all four image assets exist.
+- Record any content, typography, RTL, or layout defects discovered during review.
 
-### 1. Prepare
+### Step B — Create the canonical manuscript
 
-Create a manuscript from the editorially approved Persian text. Preserve chapter boundaries and use the reader's existing block types. Add illustrations only when they improve understanding; every image needs a caption or meaningful alt text and a traceable asset path.
+- Extract only `tracy-financial-independence` from the existing TypeScript manuscript.
+- Store it in `src/content/tracy-financial-independence/manuscript.json`.
+- Preserve every Persian character, punctuation mark, paragraph, quote, exercise, image caption, and block order exactly during the migration.
+- Add a small compatibility adapter so the reader receives the same `BookManuscript` shape.
+- Do not edit the other entries in `src/data/books.ts` except where strictly necessary to stop this one book from being duplicated.
 
-### 2. Validate structure
+### Step C — Validate this manuscript
 
-The validator must check:
+The dedicated validator should report actionable errors for:
 
-- Manuscript conforms to the versioned schema.
-- `bookId` is unique and matches a book product.
-- Chapter IDs and block IDs are unique within the manuscript.
-- Chapter indexes are contiguous and in reading order.
-- `totalSampleChapters` equals the actual number of sample chapters.
-- At least one chapter exists.
-- Every chapter has a valid title, subtitle, and non-empty content.
-- Every block uses a supported type and has the fields required for that type.
-- No unexpected block types or misspelled fields are silently accepted.
+- Incorrect or missing book ID.
+- Missing, duplicate, or out-of-order chapter IDs/indexes.
+- Wrong chapter count or missing introduction.
+- A mismatch between `totalSampleChapters` and actual sample chapter count.
+- Missing Persian title, subtitle, reading estimate, or chapter content.
+- Duplicate block IDs.
+- Unsupported block types.
+- Missing required `textFa` or type-specific fields.
+- Image blocks without an existing local image, caption, or meaningful description.
+- Missing PDF file or broken local asset paths.
+- A catalog product that no longer matches this book's identity or free status.
 
-### 3. Validate assets and references
+Validation is intentionally specific to this book. It must not fail because another book has unrelated content or asset issues.
 
-- Every local image and PDF path resolves to a real file under `public/`.
-- Referenced assets use approved local paths; do not allow arbitrary filesystem paths.
-- Warn about unusually large images/PDFs and duplicate asset references.
-- Check that optional PDF links are present only when the asset exists.
-- Keep source/rights notes for externally sourced text, quotations, and images in editorial metadata; do not expose private editorial notes in the public reader bundle.
+### Step D — Editorial and visual review
 
-### 4. Validate catalog and access configuration
+Review the entire book in the existing reader, on desktop and mobile:
 
-- Every readable manuscript maps to exactly one `format: 'book'` product.
-- Every book product intended to open in the reader has a manuscript.
-- Free books are fully readable.
-- Paid books have an explicit sample configuration and a clear price.
-- Sample chapters are contiguous from the beginning unless a deliberate exception is documented.
-- A product must not be marked paid while its full manuscript is publicly bundled.
+- Persian RTL alignment, punctuation, numerals, and joined letterforms.
+- Chapter titles, subtitles, reading-time labels, and chapter navigation.
+- Paragraph rhythm, line length, spacing, and page breaks.
+- Quotes, exercises, summaries, and image placement.
+- All four illustrations and their captions.
+- PDF opening/download behavior.
+- Search, bookmarks, highlights, and reading progress.
+- Scroll and paged reading modes, where supported.
 
-### 5. Preview
+Content corrections must be reviewed as editorial changes, not mixed invisibly into the technical migration.
 
-Generate a local preview using the existing Vite application. Review each chapter in both scroll and paged modes, on desktop and mobile widths. Check Persian joining/RTL, images, page breaks, exercises, bookmarks, highlights, and search.
+### Step E — Publish
 
-### 6. Publish
+The book is ready for release when:
 
-A release is eligible only when validation passes and the editorial review is approved. The release record should capture book ID, manuscript version, asset list, publication status, and date. The initial pipeline can remain Git-based: a reviewed commit is the release record.
+- The canonical manuscript is the only editable source.
+- Validation passes.
+- All referenced assets resolve.
+- The reader preview has been reviewed.
+- Editorial changes are approved.
+- The production build succeeds.
+- The release commit identifies the exact manuscript and asset versions.
 
-## Validation implementation
+## 6. Implementation milestones
 
-The repository currently has `tsx` and a `lint` script, but no dedicated manuscript validator. Add a `validate:books` script and run it before `vite build`.
+### P0 — Baseline and book-specific guardrails
 
-Recommended approach:
-
-- Use JSON Schema as the portable contract.
-- Use Ajv for runtime validation and TypeScript type narrowing.
-- Add project-specific checks for cross-file rules that JSON Schema cannot express conveniently (catalog matching, duplicate IDs across files, asset existence, sample-count consistency).
-- Keep one compiled Ajv instance and reuse its validators.
-
-References:
-- [Ajv TypeScript guide](https://ajv.js.org/guide/typescript.html)
-- [Ajv getting started](https://ajv.js.org/guide/getting-started)
-
-## Security boundary — before paid launch
-
-The current front-end bundle includes the full manuscript data and the checkout/order state is local to the browser. A locked-chapter UI does not protect content that has already been downloaded by the browser.
-
-Before accepting real payment for full digital books:
-
-1. Move paid full manuscripts out of the public client bundle.
-2. Verify payment server-side using the payment provider's signed callback/webhook.
-3. Grant access server-side to a verified user/order.
-4. Deliver paid chapter content through an authenticated endpoint or short-lived signed access mechanism.
-5. Persist entitlements, reading progress, bookmarks, and highlights against the user's account.
-6. Never unlock paid content based only on a client-side flag or localStorage value.
-
-This is a separate security milestone. The first publishing pipeline can prepare and validate content, but it must not be represented as securing paid books.
-
-## Milestones
-
-### P0 — Baseline and guardrails
-- Add a validator for the current TypeScript manuscripts.
-- Check catalog/manuscript parity, IDs, chapter order, sample counts, block structure, and local assets.
-- Add `npm run validate:books`.
-- Run validation as part of the production build.
+- Add a focused validator for `tracy-financial-independence`.
+- Check its eight chapter entries, seven main chapters plus introduction, sample count, block IDs/types, and local assets.
+- Add `npm run validate:tracy-book`.
+- Run this check before the production build.
 - No reader behavior changes.
 
-### P1 — Canonical manuscript files
-- Define and version the JSON schema.
-- Migrate the free Financial Independence manuscript to a canonical JSON file.
-- Add a small adapter that returns the existing `BookManuscript` shape.
-- Compare old and new data and confirm the reader output is unchanged.
-- Migrate remaining manuscripts incrementally.
+### P1 — Canonical manuscript migration
 
-### P2 — Editorial and preview workflow
-- Add a book preview/checklist for chapter-by-chapter review.
-- Add image-size and missing-asset reporting.
-- Add a release manifest and explicit editorial approval state.
+- Create the canonical JSON manuscript for this book only.
+- Create a compatibility adapter that returns the existing reader type.
+- Compare the old and new data structurally.
+- Confirm the reader output is unchanged before removing the old inlined copy.
 
-### P3 — Secure commercial publishing
-- Introduce authenticated user identity and server-side order verification.
-- Move paid manuscript delivery behind authorization.
-- Sync library entitlements and reader annotations across devices.
+### P2 — Book production and quality pass
 
-## Definition of done for the first implementation
+- Review and improve this book's Persian editorial quality.
+- Review all four illustrations and PDF behavior.
+- Fix only verified issues affecting this book.
+- Add a concise release checklist and a book-specific release record.
 
-- Existing six books still open exactly as before.
-- No change to reader pagination or visual behavior.
-- A missing asset, duplicate ID, invalid block, bad chapter order, or incorrect sample count fails validation with a useful error.
-- Production build cannot pass when publishing validation fails.
-- The free book can be migrated to canonical content without duplicating its manuscript.
-- Paid content is explicitly marked as not production-secure until P3 is implemented.
+### P3 — Release and maintenance
+
+- Publish this book after validation and review.
+- Keep its manuscript, assets, and release notes together.
+- Future changes to this book follow the same validation and preview workflow.
+
+No multi-book abstraction is required to complete these milestones.
+
+## 7. Commercial and security note
+
+This particular book is currently free. Do not introduce payment or account infrastructure into the initial publishing work.
+
+If its access model changes in the future, reassess delivery separately. A client-side lock is not secure access control for paid text; paid content would need server-side authorization and payment verification before it could be sold securely.
+
+## 8. Definition of done
+
+- Only `tracy-financial-independence` has been changed.
+- The other books and products remain untouched.
+- The canonical manuscript preserves the current Persian content.
+- The reader still renders all eight entries correctly.
+- The catalog still presents seven main chapters plus the introduction accurately.
+- All four images and the PDF resolve.
+- Invalid IDs, chapter order, block data, and missing assets fail with useful messages.
+- Validation runs before production build.
+- The free book remains free.
+- No unnecessary reader redesign or generic publishing platform has been introduced.
