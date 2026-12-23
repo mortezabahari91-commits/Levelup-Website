@@ -4,8 +4,6 @@ import { manuscript as tracyFinancialIndependence } from '../content/books/tracy
 export const BOOK_MANUSCRIPTS: Record<string, BookManuscript> = {
   'tracy-financial-independence': tracyFinancialIndependence,
   'goggins-book-1': {
-
-  'goggins-book-1': {
     bookId: 'goggins-book-1',
     totalSampleChapters: 2,
     chapters: [
