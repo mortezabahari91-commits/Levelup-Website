@@ -216,8 +216,15 @@ export function ReaderStudyDrawer({
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <p className="tabular-fa text-[11px] font-medium" style={{ color: theme.muted }}>
-                        {chapter.index === 0 ? 'پیش‌گفتار' : `فصل ${chapterIndexStr}`} ·{' '}
-                        {toPersianDigits(chapter.readingMinutes)} دقیقه مطالعه
+                        {(() => {
+                          const numberedMatch = chapter.titleFa.match(/^فصل\s+([۰-۹0-9]+)/);
+                          if (chapter.index === 0) return 'پیش‌گفتار';
+                          if (/^مقدمه/.test(chapter.titleFa)) return 'مقدمه';
+                          if (/^جمع‌بندی/.test(chapter.titleFa)) return 'جمع‌بندی';
+                          if (numberedMatch) return `فصل ${toPersianDigits(numberedMatch[1])}`;
+                          return `فصل ${chapterIndexStr}`;
+                        })()}{' '}
+                        · {toPersianDigits(chapter.readingMinutes)} دقیقه مطالعه
                         {!unlocked && (
                           <>
                             {' '}

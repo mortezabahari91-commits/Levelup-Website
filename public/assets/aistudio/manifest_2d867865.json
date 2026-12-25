@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.0",
+  "bookId": "eat-that-frog",
+  "titleFa": "قورباغه‌ات را قورت بده!",
+  "titleEn": "Eat That Frog! 21 Great Ways to Stop Procrastinating and Get More Done in Less Time",
+  "authorFa": "برایان تریسی",
+  "authorEn": "Brian Tracy",
+  "publicationStatus": "manuscript-complete-all-24-sections",
+  "deploymentStatus": "pending-assembly-and-pdf-verification",
+  "publicationFormats": [
+    "web",
+    "pdf"
+  ],
+  "websiteContractVersion": "1.0",
+  "files": {
+    "manuscript": "source/manuscript.json",
+    "product": "source/product.json",
+    "editorialLog": "editorial/editorial-log.md",
+    "approvalLog": "editorial/approval-log.md",
+    "sourceMap": "editorial/source-to-chapter-map.md",
+    "unresolvedDependencies": "editorial/unresolved-dependencies.md",
+    "registrationSnippet": "integration/registration-snippet.ts",
+    "pdf": "delivery/eat-that-frog.pdf"
+  }
+}

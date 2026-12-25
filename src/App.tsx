@@ -319,7 +319,7 @@ export function App() {
   }, [orders]);
 
   const firstPublishedBook = useMemo(
-    () => getProductById('tracy-financial-independence'),
+    () => getProductById('financial-independence'),
     []
   );
 

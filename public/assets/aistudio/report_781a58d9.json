@@ -1,0 +1,41 @@
+{
+  "generatedAt": "2026-12-23T18:57:40.828526+00:00",
+  "bookId": "creativity-and-problem-solving",
+  "checks": {
+    "pythonJsonSchemaManuscript": {
+      "status": "passed",
+      "schema": "book-manuscript.schema.json (Draft 2020-12)"
+    },
+    "pythonJsonSchemaProduct": {
+      "status": "passed",
+      "schema": "book-product.schema.json (Draft 2020-12)"
+    },
+    "semanticIntegrity": {
+      "status": "passed",
+      "chaptersCount": 23,
+      "blocksCount": 328,
+      "wordCount": 17569,
+      "totalReadingMinutes": 108,
+      "totalSampleChapters": 23,
+      "uniqueChapterIds": true,
+      "uniqueBlockIds": true,
+      "contiguousIndices": true,
+      "ocrArtifactsCleaned": true
+    },
+    "pdfGeneration": {
+      "status": "generated-pending-visual-review",
+      "engine": "WeasyPrint (Pango/HarfBuzz RTL)",
+      "pageCount": 84,
+      "sizeKB": 248.6,
+      "sourceParity": "Generated directly from canonical source/manuscript.json"
+    },
+    "nodeValidatorScript": {
+      "status": "not-run",
+      "reason": "Website repository and scripts/validate-book-package.mjs are not available in this runtime."
+    },
+    "visualPdfInspection": {
+      "status": "not-run",
+      "reason": "Human visual page-by-page inspection required before marking print-ready."
+    }
+  }
+}

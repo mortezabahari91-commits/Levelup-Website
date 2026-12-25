@@ -1,0 +1,30 @@
+{
+  "bookId": "financial-independence",
+  "status": "partial-pass-pending-external-checks",
+  "checksRun": {
+    "pythonJsonSchemaManuscript": "passed",
+    "pythonJsonSchemaProduct": "passed",
+    "chapterAndBlockIdsUnique": "passed",
+    "contiguousIndicesAndSamplePrefix": "passed",
+    "noForbiddenRuntimePaginationFields": "passed",
+    "noSourceWatermarkOrExtractionArtifacts": "passed",
+    "utf8EncodingCheck": "passed",
+    "zipArchiveIntegrity": "passed"
+  },
+  "checksNotRun": [
+    "scripts/validate-book-package.mjs (Node.js runtime unavailable)",
+    "Persian RTL PDF rendering and visual page inspection"
+  ],
+  "counts": {
+    "chapters": 7,
+    "sampleChapters": 1,
+    "totalBlocks": 66,
+    "figuresIncluded": 0,
+    "figuresExcludedUnattributed": 5
+  },
+  "warnings": [
+    "product.speakerId is set to placeholder 'pending-speaker-id'; replace with an existing website speakerId or create a speaker profile separately.",
+    "Print-ready Persian RTL PDF (delivery/financial-independence.pdf) was NOT generated or visually inspected in this runtime.",
+    "Node.js validator (scripts/validate-book-package.mjs) was NOT executed in this runtime; Python schema and contract checks passed."
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0",
+  "bookId": "tracy-12-step-goal-setting",
+  "titleFa": "اصول ۱۲گانه‌ی هدف‌گذاری",
+  "titleEn": "12-Step Goal Setting",
+  "authorFa": "برایان تریسی",
+  "authorEn": "Brian Tracy",
+  "publicationStatus": "draft-pending-speaker-id-and-visual-pdf-qa",
+  "deploymentStatus": "requires-review",
+  "publicationFormats": [
+    "web",
+    "pdf"
+  ],
+  "websiteContractVersion": "1.0",
+  "files": {
+    "manuscript": "source/manuscript.json",
+    "product": "source/product.json",
+    "pdf": "delivery/tracy-12-step-goal-setting.pdf"
+  }
+}

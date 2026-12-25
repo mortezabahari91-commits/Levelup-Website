@@ -742,11 +742,24 @@ export function BookReaderModal({
           <div className="min-w-0">
             <p className="truncate text-sm font-black">{book.titleFa}</p>
             <p className="tabular-fa truncate text-[11px]" style={{ color: theme.muted }}>
-              {activeChapter.index === 0
-                ? 'پیش‌گفتار'
-                : `فصل ${toPersianDigits(activeChapter.index)}`}{' '}
-              از {toPersianDigits(chapters.filter((c) => c.index > 0).length || chapters.length)} ·{' '}
-              {unlocked ? 'نسخهٔ کامل' : activeChapter.isSample ? 'نمونه رایگان' : 'قفل‌شده'}
+              {(() => {
+                const numberedMatch = activeChapter.titleFa.match(/^فصل\s+([۰-۹0-9]+)/);
+                const explicitNumberedCount = chapters.filter((c) =>
+                  /^فصل\s+[۰-۹0-9]+/.test(c.titleFa)
+                ).length;
+                if (activeChapter.index === 0) return 'پیش‌گفتار';
+                if (/^مقدمه/.test(activeChapter.titleFa)) return 'مقدمه';
+                if (/^جمع‌بندی/.test(activeChapter.titleFa)) return 'جمع‌بندی';
+                if (numberedMatch) {
+                  return `فصل ${toPersianDigits(numberedMatch[1])} از ${toPersianDigits(
+                    explicitNumberedCount || chapters.length
+                  )}`;
+                }
+                return `فصل ${toPersianDigits(activeChapter.index)} از ${toPersianDigits(
+                  chapters.filter((c) => c.index > 0).length || chapters.length
+                )}`;
+              })()}{' '}
+              · {unlocked ? 'نسخهٔ کامل' : activeChapter.isSample ? 'نمونه رایگان' : 'قفل‌شده'}
             </p>
           </div>
         </div>
@@ -901,9 +914,14 @@ export function BookReaderModal({
               style={{ borderColor: theme.border }}
             >
               <p className="tabular-fa hidden text-xs font-medium md:block" style={{ color: theme.muted }}>
-                {activeChapter.index === 0
-                  ? 'پیش‌گفتار'
-                  : `فصل ${toPersianDigits(String(activeChapter.index).padStart(2, '0'))}`}{' '}
+                {(() => {
+                  const numberedMatch = activeChapter.titleFa.match(/^فصل\s+([۰-۹0-9]+)/);
+                  if (activeChapter.index === 0) return 'پیش‌گفتار';
+                  if (/^مقدمه/.test(activeChapter.titleFa)) return 'مقدمه';
+                  if (/^جمع‌بندی/.test(activeChapter.titleFa)) return 'جمع‌بندی';
+                  if (numberedMatch) return `فصل ${toPersianDigits(numberedMatch[1])}`;
+                  return `فصل ${toPersianDigits(String(activeChapter.index).padStart(2, '0'))}`;
+                })()}{' '}
                 · {speaker?.nameFa ?? 'لول‌آپ فارسی'} · زمان مطالعه:{' '}
                 {toPersianDigits(activeChapter.readingMinutes)} دقیقه
                 {!unlocked && (

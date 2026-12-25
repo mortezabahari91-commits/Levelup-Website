@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Level Up | Farsi — Interactive speaker showcase & curated Persian books, seminars, and audiobooks dashboard.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "dev": "vite --port 3000 --host 0.0.0.0",
     "start": "vite preview --port 3000 --host 0.0.0.0",

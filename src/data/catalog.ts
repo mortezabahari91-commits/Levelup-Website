@@ -1,3 +1,8 @@
+import { product as financialIndependenceProduct } from '../content/books/financial-independence/product';
+import { product as tracy12StepGoalSettingProduct } from '../content/books/tracy-12-step-goal-setting/product';
+import { product as businessLeadershipProduct } from '../content/books/business-leadership/product';
+import { product as eatThatFrogProduct } from '../content/books/eat-that-frog/product';
+
 export type ProductFormat = 'book' | 'course' | 'audio';
 
 export interface Speaker {
@@ -149,28 +154,10 @@ export const SPEAKERS: Speaker[] = [
 ];
 
 export const PRODUCTS: Product[] = [
-  {
-    id: 'tracy-financial-independence',
-    speakerId: 'brian-tracy',
-    format: 'book',
-    formatLabelFa: 'کتاب',
-    titleFa: 'رسیدن به استقلال مالی',
-    titleEn: 'FINANCIAL INDEPENDENCE',
-    subtitleFa: 'اصول عملی مدیریت ثروت، پس‌انداز هوشمندانه و سرمایه‌گذاری پایدار.',
-    descriptionFa:
-      'اولین کتابچهٔ منتشرشدهٔ اختصاصی تیم @Levelup.farsi برگرفته از آموزه‌های برایان تریسی؛ در هفت فصل کاربردی با قوانین طلایی پس‌انداز، احترام به پول، پرهیز از قمار مالی، قانون تجمع، صرفه‌جویی و صبر همراه با خلاصهٔ اجرایی پایان هر فصل و تصویرسازی‌های اختصاصی آشنا می‌شوی.',
-    highlightsFa: [
-      '۷ فصل کامل با ویرایش، بازآفرینی و تصویرسازی اختصاصی تیم @Levelup.farsi',
-      'خلاصه و نکات کلیدی کاربردی در پایان هر فصل برای اجرای فوری',
-      'اولین کتاب منتشرشده — باز و رایگان در کتابخوان آنلاین لول‌آپ',
-    ],
-    metaText: '۷ فصل کامل · اولین کتاب منتشرشده',
-    priceToman: 0,
-    featured: true,
-    curationNoteFa:
-      'اولین کتابچهٔ منتشرشدهٔ @Levelup.farsi — برگرفته از آموزه‌های برایان تریسی؛ مطالعهٔ کامل رایگان',
-    accentStyle: 'amber',
-  },
+  financialIndependenceProduct,
+  tracy12StepGoalSettingProduct,
+  businessLeadershipProduct,
+  eatThatFrogProduct,
   {
     id: 'goggins-book-1',
     speakerId: 'goggins',
@@ -290,26 +277,6 @@ export const PRODUCTS: Product[] = [
     featured: false,
     curationNoteFa: 'تولید صوتی فارسی اختصاصی لول‌آپ',
     accentStyle: 'obsidian',
-  },
-  {
-    id: 'tracy-book-1',
-    speakerId: 'brian-tracy',
-    format: 'book',
-    formatLabelFa: 'کتاب',
-    titleFa: 'قورباغه‌ات را قورت بده',
-    titleEn: 'EAT THAT FROG',
-    subtitleFa: '۲۱ روش ساده و سریع برای غلبه بر اهمال‌کاری و دو برابر کردن خروجی.',
-    descriptionFa: 'کلاسیک بی‌رقیب مدیریت زمان با ویرایش مدرن فارسی و کاربرگ اولویت‌بندی روزانه؛ مخصوص افرادی که می‌خواهند از فردا واقعاً کارهای مهم را تمام کنند.',
-    highlightsFa: [
-      '۲۱ تکنیک فوری ضد اهمال‌کاری و حواس‌پرتی',
-      'جدول اولویت‌بندی ABCDE برای برنامه‌ریزی روزانه',
-      'قابل مطالعه و اجرا در یک آخر هفته',
-    ],
-    metaText: '۱۹۰ صفحه · نسخهٔ کاربردی',
-    priceToman: 245000,
-    featured: false,
-    curationNoteFa: 'ویرایش مدرن فارسی با کاربرگ‌های اجرایی',
-    accentStyle: 'steel',
   },
   {
     id: 'tracy-course-1',
@@ -471,7 +438,7 @@ export const CLIPS: ClipItem[] = [
     duration: '1:18',
     viewsLabel: '44K',
     takeawayFa: 'اگر سخت‌ترین و اثرگذارترین کار روزت را در همان ۹۰ دقیقهٔ اول صبح انجام دهی، باقی روز با آرامش و اعتمادبه‌نفس پیش می‌رود.',
-    relatedProductId: 'tracy-book-1',
+    relatedProductId: 'eat-that-frog',
     instagramUrl: 'https://instagram.com/levelup.farsi',
   },
   {

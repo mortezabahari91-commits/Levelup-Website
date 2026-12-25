@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0",
+  "bookId": "creativity-and-problem-solving",
+  "titleFa": "خلاقیت و حل مسئله",
+  "titleEn": "Creativity and Problem Solving",
+  "authorFa": "برایان تریسی",
+  "authorEn": "Brian Tracy",
+  "publicationStatus": "approved-packaged",
+  "deploymentStatus": "ready-pending-visual-pdf-review-and-node-validator",
+  "publicationFormats": [
+    "web",
+    "pdf"
+  ],
+  "websiteContractVersion": "1.0",
+  "files": {
+    "manuscript": "source/manuscript.json",
+    "product": "source/product.json",
+    "pdf": "delivery/creativity-and-problem-solving.pdf",
+    "publicPdf": "website/public/assets/books/creativity-and-problem-solving/pdf/creativity-and-problem-solving.pdf",
+    "manuscriptTs": "website/src/content/books/creativity-and-problem-solving/manuscript.ts",
+    "productTs": "website/src/content/books/creativity-and-problem-solving/product.ts"
+  }
+}

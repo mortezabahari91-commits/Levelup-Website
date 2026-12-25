@@ -92,7 +92,7 @@ export function ProductDetailModal({
           {/* Details Column */}
           <div className="flex flex-col justify-between gap-5 p-5 text-right md:col-span-7 md:gap-6 md:p-8">
             <div className="space-y-4">
-              <p className="text-xs font-medium text-[#9a9890]">
+              <p className="text-xs leading-relaxed font-medium text-[#9a9890] md:pl-12">
                 {product.formatLabelFa} · {speaker?.nameFa ?? 'لول‌آپ فارسی'} · {product.metaText}
               </p>
 
@@ -102,7 +102,9 @@ export function ProductDetailModal({
                   className="font-disp text-3xl leading-[1.18] text-[#ecebe6] md:text-4xl"
                 >
                   {product.titleFa}
-                  <span className="text-[#FFD400]">.</span>
+                  {!/[!؟?.]$/.test(product.titleFa.trim()) && (
+                    <span className="text-[#FFD400]">.</span>
+                  )}
                 </h2>
                 <p className="font-en mt-1 text-right text-xs tracking-[0.26em] text-[#9a9890]">
                   {product.titleEn}

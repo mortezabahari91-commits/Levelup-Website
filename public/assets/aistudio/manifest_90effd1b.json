@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.0",
+  "bookId": "business-leadership",
+  "titleFa": "رهبری کسب و کار",
+  "titleEn": "Leadership",
+  "authorFa": "برایان تریسی",
+  "authorEn": "Brian Tracy",
+  "translatorCreditRequested": "Levelup.farsi",
+  "accessModel": "free-public",
+  "priceToman": 0,
+  "totalChapters": 22,
+  "totalSampleChapters": 22,
+  "totalBlocks": 316,
+  "totalWords": 18477,
+  "totalReadingMinutes": 106,
+  "publicationStatus": "approved-editorial-pending-pdf",
+  "deploymentStatus": "requires-review",
+  "publicationFormats": [
+    "web",
+    "pdf"
+  ],
+  "websiteContractVersion": "1.0",
+  "generatedAtUtc": "2026-12-23T19:06:02Z",
+  "files": {
+    "manuscript": "source/manuscript.json",
+    "product": "source/product.json",
+    "manuscriptTs": "website/src/content/books/business-leadership/manuscript.ts",
+    "productTs": "website/src/content/books/business-leadership/product.ts",
+    "registrationSnippet": "website/registration-snippet.md",
+    "pdf": "delivery/business-leadership.pdf",
+    "pdfStatus": "pending-external-rtl-generation-and-visual-qa",
+    "figuresDir": "website/public/assets/books/business-leadership/figures/"
+  },
+  "validation": {
+    "jsonSchemaDraft202012Python": "passed",
+    "semanticChecksPython": "passed",
+    "nodePackageValidator": "not-run",
+    "pdfVisualRtlQa": "not-run"
+  },
+  "unresolvedDependencies": [
+    "Verify speakerId 'brian-tracy' against live website speakers collection.",
+    "Confirm republishing rights and translator credit alignment (source PDF colophon lists انتشارات برقعی / مدیر سبز and translators ژان بقوسیان، بنفشه عطرسائی with all-rights-reserved notice).",
+    "Generate and visually inspect final Persian RTL PDF at delivery/business-leadership.pdf, then copy to website/public/assets/books/business-leadership/pdf/ and add pdfUrl to manuscript.json/.ts.",
+    "Run scripts/validate-book-package.mjs in the Node.js website workspace before production merge.",
+    "Supply Level Up | Farsi cover artwork if a catalog/PDF cover is desired (original PDF green cover carries ModireSabz branding)."
+  ]
+}

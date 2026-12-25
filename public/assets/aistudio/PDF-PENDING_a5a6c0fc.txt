@@ -1,0 +1,2 @@
+delivery/financial-independence.pdf has not yet been rendered or visually inspected for Persian RTL shaping.
+Generate from source/manuscript.json using embedded Persian fonts (e.g., Vazirmatn) and verify every page against the Persian PDF quality checklist.

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0",
+  "bookId": "financial-independence",
+  "titleFa": "رسیدن به استقلال مالی",
+  "titleEn": "Achieving Financial Independence",
+  "authorFa": "برایان (نام کامل نویسنده در انتظار تأیید)",
+  "authorEn": "Brian (full author name pending confirmation)",
+  "publicationStatus": "draft-pending-pdf-and-speaker",
+  "deploymentStatus": "requires-review",
+  "publicationFormats": [
+    "web",
+    "pdf"
+  ],
+  "websiteContractVersion": "1.0",
+  "files": {
+    "manuscript": "source/manuscript.json",
+    "product": "source/product.json",
+    "pdf": "delivery/financial-independence.pdf"
+  }
+}

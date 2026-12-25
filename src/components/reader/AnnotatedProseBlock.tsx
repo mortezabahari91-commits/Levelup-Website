@@ -206,23 +206,33 @@ export function AnnotatedProseBlock({
 
   if (block.type === 'bullets' && block.itemsFa && block.itemsFa.length > 0) {
     return (
-      <ul
+      <div
         id={`reader-block-${block.id}`}
         data-block-id={block.id}
-        className={`my-4 first:mt-1 last:mb-0 space-y-2 pr-1 text-[0.98em] leading-[1.85] ${isFlashed ? 'reader-block-flash' : ''}`}
-        style={{ color: theme.ink }}
+        data-block-offset={sliceOffset}
+        className={`my-4 first:mt-1 last:mb-0 ${isFlashed ? 'reader-block-flash' : ''}`}
       >
-        {block.itemsFa.map((item) => (
-          <li key={item} className="flex items-start gap-2.5">
-            <span
-              aria-hidden="true"
-              className="mt-[0.62em] h-1.5 w-1.5 shrink-0 rounded-full"
-              style={{ backgroundColor: theme.accent }}
-            />
-            <span>{item}</span>
-          </li>
-        ))}
-      </ul>
+        {!block.isContinuation && block.textFa && (
+          <p className="mb-2 text-[0.98em] font-bold leading-[1.75]" style={{ color: theme.ink }}>
+            {renderSegments()}
+          </p>
+        )}
+        <ul
+          className="space-y-2 pr-1 text-[0.98em] leading-[1.85]"
+          style={{ color: theme.ink }}
+        >
+          {block.itemsFa.map((item) => (
+            <li key={item} className="flex items-start gap-2.5">
+              <span
+                aria-hidden="true"
+                className="mt-[0.62em] h-1.5 w-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: theme.accent }}
+              />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     );
   }
 

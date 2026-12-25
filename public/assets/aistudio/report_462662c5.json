@@ -1,0 +1,34 @@
+{
+  "bookId": "business-leadership",
+  "validatedAtUtc": "2026-12-23T19:06:02Z",
+  "runtime": "Python (google:ds_python_interpreter) — NOT Node.js website workspace",
+  "jsonSchemaValidator": "jsonschema 4.21.1 Draft202012Validator",
+  "results": {
+    "manuscriptSchemaValid": true,
+    "manuscriptSchemaErrors": [],
+    "productSchemaValid": true,
+    "productSchemaErrors": [],
+    "semanticChecks": {
+      "unique_chapter_ids": true,
+      "unique_block_ids": true,
+      "contiguous_indices_from_0": true,
+      "total_sample_chapters_exact": true,
+      "sample_chapters_contiguous_prefix": true,
+      "book_id_matches_product_id": true,
+      "no_pagination_derived_fields": true,
+      "no_inline_cite_tags": true,
+      "no_missing_image_assets": true
+    },
+    "qaArtifactHits": [],
+    "nodeValidateBookPackageMjs": "NOT RUN (unavailable in this runtime)",
+    "pdfRtlVisualInspection": "NOT RUN (PDF pending external generation)"
+  },
+  "stats": {
+    "chapters": 22,
+    "sampleChapters": 22,
+    "blocks": 316,
+    "words": 18477,
+    "readingMinutes": 106,
+    "imageBlocks": 0
+  }
+}

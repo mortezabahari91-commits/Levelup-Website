@@ -968,9 +968,15 @@ export function paginateChapterBlocks(
         const lines = measureWrappedLines(item, itemWidth, itemFontSize, opts.fontCss);
         itemsHeight += Math.max(1, lines.length) * itemLinePx + (isSummary ? 6 : 8);
       }
+      const leadInH =
+        !isSummary && !block.isContinuation && block.textFa
+          ? Math.max(1, measureWrappedLines(block.textFa, effectiveWidth, itemFontSize, opts.fontCss, '700').length) *
+              itemLinePx +
+            8
+          : 0;
       const titleH = block.titleFa ? 24 : 0;
       const boxChrome = isSummary ? 34 : 14;
-      return itemsHeight + titleH + boxChrome + (isTopOfPage ? 4 : 16);
+      return itemsHeight + leadInH + titleH + boxChrome + (isTopOfPage ? 4 : 16);
     }
 
     if (block.type === 'quote') {

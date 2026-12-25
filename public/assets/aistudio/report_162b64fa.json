@@ -1,0 +1,34 @@
+{
+  "bookId": "tracy-12-step-goal-setting",
+  "schemaValidation": {
+    "tool": "python-jsonschema",
+    "manuscriptValid": true,
+    "productValid": true
+  },
+  "contractChecks": {
+    "chapterCount": 13,
+    "totalSampleChapters": 13,
+    "sampleChaptersContiguousPrefix": true,
+    "uniqueChapterIds": true,
+    "uniqueBlockIds": true,
+    "totalBlocks": 51,
+    "runtimePaginationFieldsAbsent": true
+  },
+  "nodeValidator": {
+    "executed": false,
+    "reason": "Node.js scripts/validate-book-package.mjs is not present in this runtime."
+  },
+  "pdfGeneration": {
+    "generated": true,
+    "engine": "WeasyPrint 62.3",
+    "pages": 19,
+    "textParityWithManuscript": true,
+    "visuallyInspected": false,
+    "printReadyStatus": "pending-visual-qa"
+  },
+  "unresolvedDependencies": [
+    "Replace speakerId placeholder with Brian Tracy's existing speakerId from src/data/speakers.ts",
+    "Visually inspect PDF pages for Persian RTL shaping and layout",
+    "Run scripts/validate-book-package.mjs in the website repository"
+  ]
+}
