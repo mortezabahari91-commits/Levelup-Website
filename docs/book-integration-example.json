@@ -1,0 +1,177 @@
+{
+  "bookId": "example-strategy-book",
+  "schemaVersion": "2.0",
+  "revision": "2026.12.28-r1",
+  "totalSampleChapters": 2,
+  "pdfUrl": "/assets/books/example-strategy-book/pdf/example-strategy-book.pdf",
+  "notes": [
+    {
+      "id": "en-1",
+      "number": 1,
+      "numberingSystem": "persian",
+      "kind": "endnote",
+      "titleFa": "یادداشت مترجم دربارهٔ تاریخچهٔ متن",
+      "paragraphsFa": [
+        "نخستین چاپ این اثر در سال ۱۹۹۸ میلادی با عنوان The 48 Laws of Power منتشر شد و در آن از منابع تاریخی کلاسیک اروپا و شرق باستان بهره گرفته شده است.",
+        "در این ترجمه، اصطلاحات کلیدی تاریخی برای حفظ دقت مفهومی در پی‌نوشت توضیح داده شده‌اند."
+      ],
+      "chapterId": "ex-ch-02",
+      "blockId": "ex-c02-b001"
+    },
+    {
+      "id": "en-184",
+      "number": 184,
+      "numberingSystem": "latin",
+      "kind": "endnote",
+      "paragraphsFa": [
+        "ارجاع به منبع لاتین (Robert Greene, 1998, p. 432)؛ شماره‌گذاری منبع اصلی بدون تغییر و بازشماره‌گذاری خودکار حفظ شده است."
+      ]
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ex-ch-00",
+      "index": 0,
+      "badgeFa": "پیش‌گفتار",
+      "titleFa": "پیش‌گفتار: در باب مطالعهٔ راهبردی",
+      "subtitleFa": "چگونه از مثال‌های تاریخی برای تصمیم‌گیری هوشمندانه‌تر بهره ببریم",
+      "readingMinutes": 4,
+      "isSample": true,
+      "blocks": [
+        {
+          "id": "ex-c00-b001",
+          "type": "heading",
+          "level": 2,
+          "textFa": "چرا شناخت الگوهای تکرارشونده مهم است؟"
+        },
+        {
+          "id": "ex-c00-b002",
+          "type": "paragraph",
+          "textFa": "در سال ۱۹۹۸ (1998) و در بند (۱) این پژوهش، نویسنده کتاب The 48 Laws of Power نشان داد که اعداد داخل پرانتز در متن عادی هرگز نباید با ارجاع پانوشت اشتباه گرفته شوند؛ تنها ارجاعات ساخت‌یافتهٔ noteRefs به پانوشت متصل می‌شوند.",
+          "noteRefs": [
+            {
+              "noteId": "en-1",
+              "offset": 78
+            }
+          ]
+        },
+        {
+          "id": "ex-c00-b003",
+          "type": "quote",
+          "textFa": "قدرت حقیقی از آرامش ذهن و خویشتن‌داری در لحظه‌های بحرانی سرچشمه می‌گیرد.",
+          "attributionFa": "بالتازار گراسیان (Baltasar Gracián)، قرن هفدهم"
+        },
+        {
+          "id": "ex-c00-b004",
+          "type": "separator",
+          "variant": "asterism",
+          "textFa": ""
+        },
+        {
+          "id": "ex-c00-b005",
+          "type": "heading",
+          "level": 3,
+          "textFa": "اصول کلیدی (فهرست شماره‌دار با شروع سفارشی و زیرمجموعه)"
+        },
+        {
+          "id": "ex-c00-b006",
+          "type": "bullets",
+          "textFa": "ادامهٔ اصول کلیدی از گام پنجم:",
+          "listStyle": "ordered",
+          "startNumber": 5,
+          "numberingSystem": "persian",
+          "items": [
+            {
+              "id": "ex-li-5",
+              "textFa": "پیش از واکنش احساسی، پیامدهای بلندمدت تصمیم خود را بسنجید.",
+              "noteRefs": [
+                {
+                  "noteId": "en-184",
+                  "offset": 57
+                }
+              ],
+              "children": [
+                {
+                  "id": "ex-li-5a",
+                  "textFa": "نخست تمام اطلاعات موجود را بدون پیش‌داوری جمع‌آوری کنید."
+                },
+                {
+                  "id": "ex-li-5b",
+                  "textFa": "سناریوی جایگزین را برای شرایط غیرمنتظره مکتوب نمایید."
+                }
+              ],
+              "childListStyle": "unordered"
+            },
+            {
+              "id": "ex-li-6",
+              "textFa": "میان هدف اصلی و هیاهوی لحظه‌ای تمایز قائل شوید."
+            }
+          ]
+        },
+        {
+          "id": "ex-c00-b007",
+          "type": "heading",
+          "level": 4,
+          "textFa": "نمودار مفهومی و تمرین اجرایی"
+        },
+        {
+          "id": "ex-c00-b008",
+          "type": "image",
+          "textFa": "نمودار چرخهٔ تصمیم‌گیری راهبردی",
+          "imageUrl": "/assets/books/example-strategy-book/figures/decision-loop.webp",
+          "altFa": "نمودار چهار مرحله‌ای مشاهده، تحلیل، تصمیم و بازنگری",
+          "captionFa": "شکل ۱: چرخهٔ تصمیم‌گیری راهبردی (تناسب تصویر با object-contain حفظ می‌شود).",
+          "aspectRatio": "16/9",
+          "fit": "contain"
+        },
+        {
+          "id": "ex-c00-b009",
+          "type": "summary",
+          "titleFa": "جمع‌بندی پیش‌گفتار",
+          "textFa": "",
+          "itemsFa": [
+            "اعداد پرانتزی معمولی هرگز به پانوشت تبدیل نمی‌شوند.",
+            "فهرست‌های شماره‌دار با شروع سفارشی در هر دو حالت اسکرول و صفحه‌بندی حفظ می‌شوند."
+          ]
+        },
+        {
+          "id": "ex-c00-b010",
+          "type": "exercise",
+          "titleFa": "تمرین اجرایی",
+          "textFa": "یک تصمیم مهم هفتهٔ گذشته را یادداشت کنید و بنویسید کدام بخش آن واکنش لحظه‌ای و کدام بخش آن راهبردی بوده است."
+        }
+      ]
+    },
+    {
+      "id": "ex-ch-01",
+      "index": 1,
+      "titleFa": "قانون ۱: نمونهٔ فصل اول",
+      "subtitleFa": "نمونهٔ فصل اول با شناسهٔ پایدار",
+      "readingMinutes": 8,
+      "isSample": true,
+      "blocks": [
+        {
+          "id": "ex-c01-b001",
+          "type": "paragraph",
+          "textFa": "این فصل نمونه نشان می‌دهد که ساختار v2.0 کاملاً با ساختار v1.0 سازگار است و فصل‌های ساده تنها به آرایهٔ استاندارد blocks نیاز دارند."
+        }
+      ]
+    },
+    {
+      "id": "ex-ch-02",
+      "index": 2,
+      "badgeFa": "پانوشت‌ها",
+      "titleFa": "پانوشت‌های مترجم",
+      "subtitleFa": "متن کامل پی‌نوشت‌ها با امکان بازگشت مستقیم به محل مطالعه",
+      "readingMinutes": 5,
+      "isSample": false,
+      "blocks": [
+        {
+          "id": "ex-c02-b001",
+          "type": "paragraph",
+          "textFa": "۱. نخستین چاپ این اثر در سال ۱۹۹۸ میلادی منتشر شد و در اینجا به عنوان فصل کامل پی‌نوشت‌ها نیز قابل مطالعه است."
+        }
+      ]
+    }
+  ]
+}

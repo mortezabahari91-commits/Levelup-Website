@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { manuscript } from './manuscript';
 import { product } from './product';
-import { BOOK_MANUSCRIPTS, READABLE_BOOK_IDS, getBookManuscript } from '../../../data/books';
+import { READABLE_BOOK_IDS, loadBookManuscript } from '../../../data/books';
 import { PRODUCTS, SPEAKERS, getProductById } from '../../../data/catalog';
 import { paginateChapterBlocks, searchBookChapters } from '../../../utils/reader';
 
@@ -42,7 +42,7 @@ test('tracy-12-step-goal-setting manuscript satisfies publishing package contrac
   );
 });
 
-test('tracy-12-step-goal-setting product and manuscript are properly registered as free Brian Tracy book', () => {
+test('tracy-12-step-goal-setting product and manuscript are properly registered as free Brian Tracy book', async () => {
   assert.equal(product.id, 'tracy-12-step-goal-setting');
   assert.equal(product.speakerId, 'brian-tracy');
   assert.equal(product.priceToman, 0);
@@ -54,8 +54,7 @@ test('tracy-12-step-goal-setting product and manuscript are properly registered 
     1
   );
   assert.ok(READABLE_BOOK_IDS.has('tracy-12-step-goal-setting'));
-  assert.equal(getBookManuscript('tracy-12-step-goal-setting'), manuscript);
-  assert.equal(BOOK_MANUSCRIPTS['tracy-12-step-goal-setting'], manuscript);
+  assert.equal(await loadBookManuscript('tracy-12-step-goal-setting'), manuscript);
 });
 
 test('tracy-12-step-goal-setting supports search and pagination across all 13 chapters', () => {

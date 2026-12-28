@@ -1,0 +1,603 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://levelup.farsi/schemas/book.schema.json",
+  "title": "Level Up | Farsi — Website Book Manuscript Schema (v2.0)",
+  "description": "Authoritative JSON Schema (v2.0) derived strictly from src/utils/reader.ts (BookManuscript, BookChapter, BookContentBlock, BookNote, NoteReference, ListItemNode) and src/components/reader/AnnotatedProseBlock.tsx. Backward compatible with v1.0 manuscripts. Also includes $defs.CatalogProduct matching src/data/catalog.ts (Product).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bookId", "totalSampleChapters", "chapters"],
+  "properties": {
+    "bookId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "minLength": 2,
+      "maxLength": 100,
+      "description": "Stable lowercase kebab-case book identifier. Must match Product.id and the loader key in src/data/books.ts (published) or src/data/stagingRegistry.ts (staging)."
+    },
+    "schemaVersion": {
+      "type": "string",
+      "enum": ["1.0", "2.0"],
+      "default": "2.0",
+      "description": "Schema version identifier. Use '2.0' for all newly produced manuscripts."
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Optional manuscript revision or content hash (e.g. '2026.12.28-r1') used to invalidate pagination caches cleanly across editorial updates."
+    },
+    "totalSampleChapters": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Exact count of chapters in `chapters` where `isSample === true`."
+    },
+    "pdfUrl": {
+      "type": "string",
+      "pattern": "^/assets/books/[a-z0-9-]+/pdf/[a-z0-9-]+\\.pdf$",
+      "description": "Optional path to a verified downloadable Persian RTL PDF. Published books host under public/assets/books/<bookId>/pdf/<bookId>.pdf; staged books host ONLY under staging/books/<bookId>/pdf/<bookId>.pdf (rewritten at runtime to /__staging/books/...). Note: static files in public/ are not server-access-controlled; paid PDFs requiring real access control need authenticated/signed backend delivery."
+    },
+    "notes": {
+      "type": "array",
+      "description": "Optional structured footnotes and endnotes table (supports 184+ multi-paragraph notes per book). Every `noteRefs[].noteId` in chapters must resolve to a unique `BookNote.id` here.",
+      "items": {
+        "$ref": "#/$defs/BookNote"
+      }
+    },
+    "chapters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/BookChapter"
+      }
+    }
+  },
+  "$defs": {
+    "NoteNumberingSystem": {
+      "type": "string",
+      "enum": ["persian", "latin"],
+      "default": "persian"
+    },
+    "NoteReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["noteId", "offset"],
+      "description": "Explicit structured inline reference linking a UTF-16 offset in a block's `textFa` (or list item's `textFa`) to a `BookNote.id`. Never embed ad-hoc footnote syntax inside prose.",
+      "properties": {
+        "noteId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+          "description": "Must match an existing `BookNote.id` in `manuscript.notes`."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Exact UTF-16 character index (0..textFa.length) in the hosting `textFa` string where the inline superscript marker is rendered."
+        },
+        "labelFa": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Optional source-preserved marker label override for this specific citation."
+        }
+      }
+    },
+    "BookNote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "number", "paragraphsFa"],
+      "description": "Structured footnote or endnote record. Source numbering is preserved faithfully without automatic renumbering.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+          "description": "Stable unique note identifier (e.g. 'en-1', 'en-184', 'fn-ch02-1')."
+        },
+        "number": {
+          "oneOf": [
+            { "type": "integer", "minimum": 1 },
+            { "type": "string", "minLength": 1, "maxLength": 16 }
+          ],
+          "description": "Source-preserved note number or alphanumeric marker (e.g. 1, 184, '۱۰-الف', '*')."
+        },
+        "labelFa": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Optional explicit display label overriding automatic digit conversion of `number`."
+        },
+        "numberingSystem": {
+          "$ref": "#/$defs/NoteNumberingSystem",
+          "description": "Determines whether numeric `number` renders with Persian digits ('persian', default) or Latin digits ('latin') when `labelFa` is omitted."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["footnote", "endnote"],
+          "default": "endnote"
+        },
+        "titleFa": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional short note heading or subject."
+        },
+        "paragraphsFa": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "One or more Persian (or mixed Persian/Latin) paragraphs comprising the full note body."
+        },
+        "chapterId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+          "description": "Optional target chapter ID if the manuscript also renders a full endnotes chapter."
+        },
+        "blockId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+          "description": "Optional target block ID inside `chapterId` for direct endnotes-chapter jump."
+        }
+      }
+    },
+    "ListItemNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["textFa"],
+      "description": "Structured list item supporting inline footnotes and arbitrarily nested ordered/unordered sub-lists.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+          "description": "Optional stable item identifier (recommended for deterministic keys)."
+        },
+        "textFa": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Item prose text (supports mixed Persian/Latin via automatic <bdi> isolation)."
+        },
+        "noteRefs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/NoteReference"
+          }
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ListItemNode"
+          }
+        },
+        "childListStyle": {
+          "type": "string",
+          "enum": ["unordered", "ordered"],
+          "default": "unordered"
+        },
+        "childStartNumber": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "childNumberingSystem": {
+          "$ref": "#/$defs/NoteNumberingSystem"
+        }
+      }
+    },
+    "BookChapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "index", "titleFa", "subtitleFa", "readingMinutes", "isSample", "blocks"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+          "description": "Stable unique chapter identifier (e.g. 'law-ch-01'). Persisted in localStorage progress and annotations."
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Sequential chapter index (0 for front matter or 1-based). Reader derives accurate labels ('پیش‌گفتار', 'مقدمه', 'قانون ۱', 'فصل ۱', 'پانوشت‌ها', 'جمع‌بندی') from `badgeFa` or `titleFa`."
+        },
+        "badgeFa": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Optional explicit chapter badge label overriding automatic title/index inference (e.g. 'پیش‌گفتار', 'مقدمه', 'قانون ۱۲', 'پانوشت‌های مترجم')."
+        },
+        "titleFa": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Persian chapter title rendered in TOC, reader header, and navigation."
+        },
+        "subtitleFa": {
+          "type": "string",
+          "description": "Persian chapter subtitle rendered under the chapter heading and in TOC (may be empty string if none)."
+        },
+        "readingMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Estimated reading time in minutes (integer, formatted with Persian digits at runtime)."
+        },
+        "isSample": {
+          "type": "boolean",
+          "description": "Whether this chapter is accessible before unlocking/purchasing the book."
+        },
+        "blocks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/BookContentBlock"
+          }
+        }
+      }
+    },
+    "BookContentBlock": {
+      "type": "object",
+      "description": "Authoring schema for BookContentBlock v2.0 (src/utils/reader.ts). Runtime pagination fields (sourceStartOffset, sliceKey, sliceStartNumber, continuesNext, isContinuation) are strictly forbidden in authored manuscripts.",
+      "additionalProperties": false,
+      "required": ["id", "type", "textFa"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+          "description": "Globally unique block identifier within the book (used for DOM ID reader-block-<id>, bookmarks, highlights, and note backlinks)."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "heading",
+            "paragraph",
+            "quote",
+            "exercise",
+            "image",
+            "summary",
+            "bullets",
+            "separator"
+          ],
+          "description": "Supported v2.0 reader block types. Note: use `type: 'bullets'` with `listStyle: 'ordered' | 'unordered'` (do NOT emit `type: 'list'`)."
+        },
+        "textFa": {
+          "type": "string",
+          "description": "Primary Persian prose text. Required on all blocks; may be empty string '' on `separator`, `summary`, or `bullets` without a lead-in line."
+        },
+        "titleFa": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional Persian box heading; rendered ONLY on 'exercise' and 'summary' blocks."
+        },
+        "level": {
+          "type": "integer",
+          "enum": [2, 3, 4],
+          "default": 3,
+          "description": "Heading hierarchy level for 'heading' blocks only (2 = major section <h2>, 3 = default subheading <h3>, 4 = minor subheading <h4>)."
+        },
+        "attributionFa": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional source/author attribution line rendered as <figcaption> ONLY on 'quote' blocks (on final slice if split across pages)."
+        },
+        "variant": {
+          "type": "string",
+          "enum": ["dots", "asterism", "line"],
+          "default": "asterism",
+          "description": "Visual divider style rendered ONLY on 'separator' blocks."
+        },
+        "listStyle": {
+          "type": "string",
+          "enum": ["unordered", "ordered"],
+          "default": "unordered",
+          "description": "List type for 'bullets' blocks."
+        },
+        "startNumber": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "description": "Custom starting number for ordered 'bullets' blocks (preserved seamlessly across paginated splits)."
+        },
+        "numberingSystem": {
+          "$ref": "#/$defs/NoteNumberingSystem",
+          "description": "Digit style for ordered 'bullets' blocks ('persian' default -> '۱.' or 'latin' -> '1.')."
+        },
+        "itemsFa": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Legacy flat string items for 'bullets' and 'summary' blocks (v1.0 backward compatible). Prefer `items` (ListItemNode[]) when items need nested sub-lists or inline footnotes."
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ListItemNode"
+          },
+          "description": "Structured list items for 'bullets' and 'summary' blocks supporting nested sub-lists, custom ordered starts, and inline `noteRefs`. Takes precedence over `itemsFa` when present."
+        },
+        "noteRefs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/NoteReference"
+          },
+          "description": "Inline structured footnote/endnote references anchored to UTF-16 offsets inside `textFa` (supported on paragraph, heading, quote, exercise, and bullets lead-in)."
+        },
+        "imageUrl": {
+          "type": "string",
+          "pattern": "^/assets/books/[a-z0-9-]+/[^\\s]+\\.(?:jpg|jpeg|png|webp|svg)$",
+          "description": "Asset path for 'image' blocks (e.g. /assets/books/<bookId>/figures/fig-01.webp). Staged books store files under staging/books/<bookId>/ and URLs are rewritten at runtime."
+        },
+        "captionFa": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional Persian figure caption rendered below 'image' blocks."
+        },
+        "altFa": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional accessible Persian alt text for 'image' blocks (falls back to captionFa, then textFa)."
+        },
+        "aspectRatio": {
+          "type": "string",
+          "pattern": "^[0-9]+(?:\\.[0-9]+)?(?:/[0-9]+(?:\\.[0-9]+)?)?$",
+          "description": "Optional CSS aspect ratio hint (e.g. '16/9', '4/3', '3/4') for 'image' blocks."
+        },
+        "fit": {
+          "type": "string",
+          "enum": ["contain", "cover"],
+          "default": "contain",
+          "description": "Image fit mode for 'image' blocks. Defaults to 'contain' so book plates and diagrams are never cropped."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "paragraph" } } },
+          "then": {
+            "properties": { "textFa": { "minLength": 1 } },
+            "not": {
+              "anyOf": [
+                { "required": ["titleFa"] },
+                { "required": ["level"] },
+                { "required": ["attributionFa"] },
+                { "required": ["variant"] },
+                { "required": ["listStyle"] },
+                { "required": ["startNumber"] },
+                { "required": ["numberingSystem"] },
+                { "required": ["itemsFa"] },
+                { "required": ["items"] },
+                { "required": ["imageUrl"] },
+                { "required": ["captionFa"] },
+                { "required": ["altFa"] },
+                { "required": ["aspectRatio"] },
+                { "required": ["fit"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "heading" } } },
+          "then": {
+            "properties": { "textFa": { "minLength": 1 } },
+            "not": {
+              "anyOf": [
+                { "required": ["titleFa"] },
+                { "required": ["attributionFa"] },
+                { "required": ["variant"] },
+                { "required": ["listStyle"] },
+                { "required": ["startNumber"] },
+                { "required": ["numberingSystem"] },
+                { "required": ["itemsFa"] },
+                { "required": ["items"] },
+                { "required": ["imageUrl"] },
+                { "required": ["captionFa"] },
+                { "required": ["altFa"] },
+                { "required": ["aspectRatio"] },
+                { "required": ["fit"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "quote" } } },
+          "then": {
+            "properties": { "textFa": { "minLength": 1 } },
+            "not": {
+              "anyOf": [
+                { "required": ["titleFa"] },
+                { "required": ["level"] },
+                { "required": ["variant"] },
+                { "required": ["listStyle"] },
+                { "required": ["startNumber"] },
+                { "required": ["numberingSystem"] },
+                { "required": ["itemsFa"] },
+                { "required": ["items"] },
+                { "required": ["imageUrl"] },
+                { "required": ["captionFa"] },
+                { "required": ["altFa"] },
+                { "required": ["aspectRatio"] },
+                { "required": ["fit"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "exercise" } } },
+          "then": {
+            "properties": { "textFa": { "minLength": 1 } },
+            "not": {
+              "anyOf": [
+                { "required": ["level"] },
+                { "required": ["attributionFa"] },
+                { "required": ["variant"] },
+                { "required": ["listStyle"] },
+                { "required": ["startNumber"] },
+                { "required": ["numberingSystem"] },
+                { "required": ["itemsFa"] },
+                { "required": ["items"] },
+                { "required": ["imageUrl"] },
+                { "required": ["captionFa"] },
+                { "required": ["altFa"] },
+                { "required": ["aspectRatio"] },
+                { "required": ["fit"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "bullets" } } },
+          "then": {
+            "anyOf": [{ "required": ["items"] }, { "required": ["itemsFa"] }],
+            "not": {
+              "anyOf": [
+                { "required": ["titleFa"] },
+                { "required": ["level"] },
+                { "required": ["attributionFa"] },
+                { "required": ["variant"] },
+                { "required": ["imageUrl"] },
+                { "required": ["captionFa"] },
+                { "required": ["altFa"] },
+                { "required": ["aspectRatio"] },
+                { "required": ["fit"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "summary" } } },
+          "then": {
+            "anyOf": [{ "required": ["items"] }, { "required": ["itemsFa"] }],
+            "not": {
+              "anyOf": [
+                { "required": ["level"] },
+                { "required": ["attributionFa"] },
+                { "required": ["variant"] },
+                { "required": ["listStyle"] },
+                { "required": ["startNumber"] },
+                { "required": ["numberingSystem"] },
+                { "required": ["imageUrl"] },
+                { "required": ["captionFa"] },
+                { "required": ["altFa"] },
+                { "required": ["aspectRatio"] },
+                { "required": ["fit"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "image" } } },
+          "then": {
+            "required": ["imageUrl"],
+            "not": {
+              "anyOf": [
+                { "required": ["titleFa"] },
+                { "required": ["level"] },
+                { "required": ["attributionFa"] },
+                { "required": ["variant"] },
+                { "required": ["listStyle"] },
+                { "required": ["startNumber"] },
+                { "required": ["numberingSystem"] },
+                { "required": ["itemsFa"] },
+                { "required": ["items"] },
+                { "required": ["noteRefs"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "separator" } } },
+          "then": {
+            "properties": { "textFa": { "const": "" } },
+            "not": {
+              "anyOf": [
+                { "required": ["titleFa"] },
+                { "required": ["level"] },
+                { "required": ["attributionFa"] },
+                { "required": ["listStyle"] },
+                { "required": ["startNumber"] },
+                { "required": ["numberingSystem"] },
+                { "required": ["itemsFa"] },
+                { "required": ["items"] },
+                { "required": ["noteRefs"] },
+                { "required": ["imageUrl"] },
+                { "required": ["captionFa"] },
+                { "required": ["altFa"] },
+                { "required": ["aspectRatio"] },
+                { "required": ["fit"] }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "CatalogProduct": {
+      "title": "Level Up | Farsi — Catalog Product Metadata (src/data/catalog.ts)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "speakerId",
+        "format",
+        "formatLabelFa",
+        "titleFa",
+        "titleEn",
+        "subtitleFa",
+        "descriptionFa",
+        "highlightsFa",
+        "metaText",
+        "priceToman",
+        "featured",
+        "curationNoteFa",
+        "accentStyle"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "description": "Must match BookManuscript.bookId."
+        },
+        "speakerId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Must match an existing Speaker.id in SPEAKERS (src/data/catalog.ts)."
+        },
+        "format": { "type": "string", "const": "book" },
+        "formatLabelFa": { "type": "string", "const": "کتاب" },
+        "titleFa": { "type": "string", "minLength": 1 },
+        "titleEn": { "type": "string", "minLength": 1 },
+        "subtitleFa": { "type": "string", "minLength": 1 },
+        "descriptionFa": { "type": "string", "minLength": 1 },
+        "highlightsFa": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "metaText": { "type": "string", "minLength": 1 },
+        "priceToman": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "0 automatically unlocks the full book without checkout."
+        },
+        "featured": { "type": "boolean" },
+        "curationNoteFa": { "type": "string", "minLength": 1 },
+        "accentStyle": {
+          "type": "string",
+          "enum": ["obsidian", "amber", "steel"]
+        },
+        "externalBuyUrl": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        "publicationStatus": {
+          "type": "string",
+          "enum": ["published", "staging"],
+          "default": "published",
+          "description": "Defaults to 'published'. Staged books live in src/data/stagingRegistry.ts and are compiled out of production builds."
+        }
+      }
+    }
+  }
+}

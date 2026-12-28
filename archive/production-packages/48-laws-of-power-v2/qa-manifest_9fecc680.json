@@ -1,0 +1,55 @@
+{
+  "source": {
+    "name": "20 batch PDFs pp1-609",
+    "sha256": "63826565beadd0b351ab0dd717a86959135eeaafdd980c829b6168c18e3e7816",
+    "format": "pdf",
+    "pages": 609,
+    "ocr_required": true
+  },
+  "extraction_status": "OCR_COMPLETED_VERIFIED",
+  "extracted_words": 204317,
+  "output_words": 201154,
+  "chapters": 54,
+  "blocks_by_type": {
+    "paragraph": 2531,
+    "heading": 512,
+    "quote": 227,
+    "list": 1
+  },
+  "editorial_review": {
+    "status": "approved_with_limitations",
+    "source_compared": true,
+    "ocr_verified": true,
+    "ocr_status": "completed",
+    "source_completeness": "complete",
+    "notes": "Complete book pp.1-609, all 48 laws plus translator endnotes 1-184; p.3 CIP cropped in scan [؟] preserved; p.127 external-audit corrections applied (v2 targeted corrections pp.127/214/246 verified against source images); illustrations pp.4/5/7 as page images."
+  },
+  "status_taxonomy": {
+    "source_completeness": "complete",
+    "extraction_status": "OCR_COMPLETED_VERIFIED",
+    "ocr_status": "completed",
+    "editorial_status": "approved_with_limitations",
+    "production_status": "approved_with_limitations",
+    "defects": []
+  },
+  "word_coverage_ratio": 0.9845,
+  "archive": "robert-greene-48-laws-of-power-fa-complete-fa-v2.zip",
+  "revision": 2,
+  "production_id": "4931bd324cb9e0fe",
+  "source_sha256": "63826565beadd0b351ab0dd717a86959135eeaafdd980c829b6168c18e3e7816",
+  "schema_version": "2.0.0",
+  "images": [
+    "images/page04.png",
+    "images/page05.png",
+    "images/page07.png"
+  ],
+  "pdf_parity": {
+    "missing_chars": {
+      "ً": 70,
+      "ْ": 1
+    },
+    "missing_ratio": 0.0001,
+    "latin_missing": [],
+    "ok": true
+  }
+}

@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
+  BookMarked,
   Check,
+  CornerUpRight,
   Download,
   Highlighter,
   List,
@@ -11,17 +13,24 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { toPersianDigits } from '../../utils/catalog';
+import { normalizeSearchText, toPersianDigits } from '../../utils/catalog';
 import {
   HIGHLIGHT_COLORS,
+  formatChapterBadgeFa,
+  formatNoteMarkerLabel,
   searchBookChapters,
+  splitMixedDirectionRuns,
   type BookChapter,
+  type BookNote,
+  type NoteBacklinkLocation,
   type ReaderBookmark,
   type ReaderHighlight,
   type ResolvedThemeTokens,
 } from '../../utils/reader';
 
-export type StudyDrawerTab = 'toc' | 'search' | 'notes';
+export type StudyDrawerTab = 'toc' | 'search' | 'notes' | 'endnotes';
+
+const SEARCH_DEBOUNCE_MS = 180;
 
 interface ReaderStudyDrawerProps {
   open: boolean;
@@ -33,6 +42,11 @@ interface ReaderStudyDrawerProps {
   unlocked: boolean;
   bookmarks: ReaderBookmark[];
   highlights: ReaderHighlight[];
+  bookNotes?: BookNote[];
+  noteBacklinks?: ReadonlyMap<string, NoteBacklinkLocation>;
+  focusedNoteId?: string | null;
+  hasReturnOrigin?: boolean;
+  onReturnToOrigin?: () => void;
   theme: ResolvedThemeTokens;
   searchQuery: string;
   onChangeSearchQuery: (q: string) => void;
@@ -42,6 +56,25 @@ interface ReaderStudyDrawerProps {
   onUpdateHighlightNote: (highlightId: string, noteFa: string) => void;
   onRemoveHighlight: (highlightId: string) => void;
   onClose: () => void;
+}
+
+function renderMixedText(text: string, prefix: string) {
+  const runs = splitMixedDirectionRuns(text);
+  if (runs.length === 1 && !runs[0].isLtr) return text;
+  return runs.map((run, idx) =>
+    run.isLtr ? (
+      <bdi
+        key={`${prefix}-${idx}`}
+        dir="ltr"
+        className="font-en inline"
+        style={{ unicodeBidi: 'isolate' }}
+      >
+        {run.text}
+      </bdi>
+    ) : (
+      <Fragment key={`${prefix}-${idx}`}>{run.text}</Fragment>
+    )
+  );
 }
 
 export function ReaderStudyDrawer({
@@ -54,6 +87,11 @@ export function ReaderStudyDrawer({
   unlocked,
   bookmarks,
   highlights,
+  bookNotes = [],
+  noteBacklinks,
+  focusedNoteId = null,
+  hasReturnOrigin = false,
+  onReturnToOrigin,
   theme,
   searchQuery,
   onChangeSearchQuery,
@@ -64,20 +102,57 @@ export function ReaderStudyDrawer({
   onRemoveHighlight,
   onClose,
 }: ReaderStudyDrawerProps) {
-  const [tab, setTab] = useState<StudyDrawerTab>(initialTab);
+  const hasBookNotes = bookNotes.length > 0;
+  const resolvedInitialTab: StudyDrawerTab =
+    initialTab === 'endnotes' && !hasBookNotes ? 'toc' : initialTab;
+
+  const [tab, setTab] = useState<StudyDrawerTab>(resolvedInitialTab);
   const [notesFilter, setNotesFilter] = useState<'all' | 'bookmarks' | 'highlights'>('all');
   const [editingHighlightId, setEditingHighlightId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
+  const [draftSearchQuery, setDraftSearchQuery] = useState(searchQuery);
+  const [endnoteFilterQuery, setEndnoteFilterQuery] = useState('');
+  const debounceTimerRef = useRef<number | null>(null);
+
+  // Sync external searchQuery changes (e.g., reset when switching books)
+  useEffect(() => {
+    setDraftSearchQuery(searchQuery);
+  }, [searchQuery]);
+
+  // Debounce in-book search updates for smooth typing on 200,000+ word manuscripts
+  useEffect(() => {
+    if (draftSearchQuery === searchQuery) return;
+    if (draftSearchQuery.trim().length === 0) {
+      onChangeSearchQuery('');
+      return;
+    }
+    debounceTimerRef.current = window.setTimeout(() => {
+      onChangeSearchQuery(draftSearchQuery);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+    };
+  }, [draftSearchQuery, onChangeSearchQuery, searchQuery]);
+
+  // Auto-scroll focused endnote into view when opened from a footnote popover
+  useEffect(() => {
+    if (!open || tab !== 'endnotes' || !focusedNoteId) return;
+    const raf = window.requestAnimationFrame(() => {
+      const el = document.getElementById(`study-endnote-${focusedNoteId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [open, tab, focusedNoteId]);
 
   const chapterTitleMap = useMemo(
     () =>
       new Map(
-        chapters.map((c) => [
-          c.id,
-          c.index === 0
-            ? `پیش‌گفتار · ${c.titleFa}`
-            : `فصل ${toPersianDigits(c.index)} · ${c.titleFa}`,
-        ])
+        chapters.map((c) => [c.id, `${formatChapterBadgeFa(c)} · ${c.titleFa}`])
       ),
     [chapters]
   );
@@ -87,9 +162,46 @@ export function ReaderStudyDrawer({
     [chapters, searchQuery, unlocked]
   );
 
+  const filteredEndnotes = useMemo(() => {
+    const q = normalizeSearchText(endnoteFilterQuery);
+    if (!q) return bookNotes;
+    return bookNotes.filter((note) => {
+      const marker = formatNoteMarkerLabel(note);
+      const haystack = normalizeSearchText(
+        [
+          marker,
+          String(note.number),
+          note.titleFa ?? '',
+          ...note.paragraphsFa,
+        ].join(' ')
+      );
+      return haystack.includes(q);
+    });
+  }, [bookNotes, endnoteFilterQuery]);
+
   if (!open) return null;
 
   const totalStudyItems = bookmarks.length + highlights.length;
+  const canDownloadPdf = Boolean(pdfUrl) && unlocked;
+
+  const drawerTabs = [
+    { id: 'toc' as const, label: 'فهرست', icon: List },
+    { id: 'search' as const, label: 'جستجو', icon: Search },
+    {
+      id: 'notes' as const,
+      label: totalStudyItems > 0 ? `یادداشت (${toPersianDigits(totalStudyItems)})` : 'یادداشت‌ها',
+      icon: Highlighter,
+    },
+    ...(hasBookNotes
+      ? [
+          {
+            id: 'endnotes' as const,
+            label: `پانوشت (${toPersianDigits(bookNotes.length)})`,
+            icon: BookMarked,
+          },
+        ]
+      : []),
+  ];
 
   return (
     <div
@@ -126,7 +238,7 @@ export function ReaderStudyDrawer({
             <h3 className="truncate text-sm font-black">{bookTitleFa}</h3>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            {pdfUrl && (
+            {canDownloadPdf && pdfUrl && (
               <a
                 href={pdfUrl}
                 download={`${bookTitleFa}.pdf`}
@@ -150,24 +262,16 @@ export function ReaderStudyDrawer({
           </div>
         </div>
 
-        {/* 3 Clean Functional Tabs */}
+        {/* Clean Functional Tabs (3 tabs normally, 4 when structured book notes exist) */}
         <div
           role="tablist"
           aria-label="بخش‌های پنل مطالعه"
-          className="grid shrink-0 grid-cols-3 gap-1.5 border-b px-4 py-2.5"
+          className={`grid shrink-0 gap-1.5 border-b px-4 py-2.5 ${
+            hasBookNotes ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
+          }`}
           style={{ borderColor: theme.border }}
         >
-          {(
-            [
-              { id: 'toc', label: 'فهرست', icon: List },
-              { id: 'search', label: 'جستجو', icon: Search },
-              {
-                id: 'notes',
-                label: totalStudyItems > 0 ? `یادداشت (${toPersianDigits(totalStudyItems)})` : 'یادداشت‌ها',
-                icon: Highlighter,
-              },
-            ] as const
-          ).map(({ id, label, icon: Icon }) => {
+          {drawerTabs.map(({ id, label, icon: Icon }) => {
             const active = tab === id;
             return (
               <button
@@ -198,7 +302,6 @@ export function ReaderStudyDrawer({
               {chapters.map((chapter) => {
                 const isActive = chapter.id === activeChapterId;
                 const isLocked = !unlocked && !chapter.isSample;
-                const chapterIndexStr = toPersianDigits(String(chapter.index).padStart(2, '0'));
                 return (
                   <button
                     key={chapter.id}
@@ -216,15 +319,7 @@ export function ReaderStudyDrawer({
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <p className="tabular-fa text-[11px] font-medium" style={{ color: theme.muted }}>
-                        {(() => {
-                          const numberedMatch = chapter.titleFa.match(/^فصل\s+([۰-۹0-9]+)/);
-                          if (chapter.index === 0) return 'پیش‌گفتار';
-                          if (/^مقدمه/.test(chapter.titleFa)) return 'مقدمه';
-                          if (/^جمع‌بندی/.test(chapter.titleFa)) return 'جمع‌بندی';
-                          if (numberedMatch) return `فصل ${toPersianDigits(numberedMatch[1])}`;
-                          return `فصل ${chapterIndexStr}`;
-                        })()}{' '}
-                        · {toPersianDigits(chapter.readingMinutes)} دقیقه مطالعه
+                        {formatChapterBadgeFa(chapter)} · {toPersianDigits(chapter.readingMinutes)} دقیقه مطالعه
                         {!unlocked && (
                           <>
                             {' '}
@@ -253,7 +348,7 @@ export function ReaderStudyDrawer({
             </div>
           )}
 
-          {/* TAB 2: IN-BOOK PERSIAN SEARCH */}
+          {/* TAB 2: IN-BOOK PERSIAN SEARCH (DEBOUNCED) */}
           {tab === 'search' && (
             <div className="space-y-4">
               <div className="relative">
@@ -264,8 +359,17 @@ export function ReaderStudyDrawer({
                 />
                 <input
                   type="search"
-                  value={searchQuery}
-                  onChange={(e) => onChangeSearchQuery(e.target.value)}
+                  value={draftSearchQuery}
+                  onChange={(e) => setDraftSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      if (debounceTimerRef.current !== null) {
+                        window.clearTimeout(debounceTimerRef.current);
+                        debounceTimerRef.current = null;
+                      }
+                      onChangeSearchQuery(draftSearchQuery);
+                    }
+                  }}
                   placeholder="عبارت یا واژه‌ای در متن کتاب بنویس..."
                   aria-label="جستجو در متن کتاب"
                   className="min-h-[44px] w-full rounded-xl border pr-10 pl-10 text-sm focus:outline-none"
@@ -275,10 +379,17 @@ export function ReaderStudyDrawer({
                     color: theme.ink,
                   }}
                 />
-                {searchQuery && (
+                {draftSearchQuery && (
                   <button
                     type="button"
-                    onClick={() => onChangeSearchQuery('')}
+                    onClick={() => {
+                      if (debounceTimerRef.current !== null) {
+                        window.clearTimeout(debounceTimerRef.current);
+                        debounceTimerRef.current = null;
+                      }
+                      setDraftSearchQuery('');
+                      onChangeSearchQuery('');
+                    }}
                     aria-label="پاک کردن جستجو"
                     className="absolute top-1/2 left-1.5 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full"
                     style={{ color: theme.muted }}
@@ -319,13 +430,14 @@ export function ReaderStudyDrawer({
                       }}
                     >
                       <p className="text-[11px] font-bold" style={{ color: theme.accent }}>
-                        {hit.chapterIndex === 0
-                          ? 'پیش‌گفتار'
-                          : `فصل ${toPersianDigits(hit.chapterIndex)}`}{' '}
+                        {formatChapterBadgeFa({
+                          index: hit.chapterIndex,
+                          titleFa: hit.chapterTitleFa,
+                        })}{' '}
                         · {hit.chapterTitleFa}
                       </p>
                       <p className="mt-1.5 text-xs leading-6" style={{ color: theme.ink }}>
-                        {hit.snippetFa}
+                        {renderMixedText(hit.snippetFa, `hit-${idx}`)}
                       </p>
                     </button>
                   ))}
@@ -541,6 +653,149 @@ export function ReaderStudyDrawer({
                         </div>
                       );
                     })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 4: STRUCTURED FOOTNOTES & ENDNOTES */}
+          {tab === 'endnotes' && hasBookNotes && (
+            <div className="space-y-3.5">
+              {hasReturnOrigin && onReturnToOrigin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onReturnToOrigin();
+                    onClose();
+                  }}
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-3.5 text-xs font-black transition-opacity hover:opacity-90"
+                  style={{
+                    borderColor: theme.accent,
+                    backgroundColor: theme.accentSoft,
+                    color: theme.ink,
+                  }}
+                >
+                  <CornerUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>بازگشت به محل مطالعه در متن</span>
+                </button>
+              )}
+
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2"
+                  style={{ color: theme.muted }}
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={endnoteFilterQuery}
+                  onChange={(e) => setEndnoteFilterQuery(e.target.value)}
+                  placeholder="فیلتر پانوشت با شماره یا متن..."
+                  aria-label="فیلتر پانوشت‌ها"
+                  className="min-h-[42px] w-full rounded-xl border pr-10 pl-10 text-xs focus:outline-none"
+                  style={{
+                    backgroundColor: theme.bg,
+                    borderColor: theme.border,
+                    color: theme.ink,
+                  }}
+                />
+                {endnoteFilterQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setEndnoteFilterQuery('')}
+                    aria-label="پاک کردن فیلتر پانوشت"
+                    className="absolute top-1/2 left-1.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full"
+                    style={{ color: theme.muted }}
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              <p className="tabular-fa text-[11px] font-medium" style={{ color: theme.muted }}>
+                نمایش {toPersianDigits(filteredEndnotes.length)} از {toPersianDigits(bookNotes.length)} پانوشت
+              </p>
+
+              {filteredEndnotes.length === 0 ? (
+                <p className="py-10 text-center text-xs" style={{ color: theme.muted }}>
+                  پانوشتی مطابق این عبارت پیدا نشد.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {filteredEndnotes.map((note) => {
+                    const marker = formatNoteMarkerLabel(note);
+                    const isFocused = focusedNoteId === note.id;
+                    const backlink = noteBacklinks?.get(note.id);
+                    const canReturnHere =
+                      (isFocused && hasReturnOrigin && Boolean(onReturnToOrigin)) ||
+                      Boolean(backlink);
+
+                    return (
+                      <article
+                        key={note.id}
+                        id={`study-endnote-${note.id}`}
+                        className="rounded-xl border p-3.5 transition-colors"
+                        style={{
+                          borderColor: isFocused ? theme.accent : theme.border,
+                          backgroundColor: isFocused ? theme.accentSoft : theme.surfaceElevated,
+                        }}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="inline-flex min-h-[24px] min-w-[24px] items-center justify-center rounded-md px-1.5 text-xs font-black"
+                              style={{
+                                backgroundColor: theme.accent,
+                                color: theme.accentInk,
+                              }}
+                            >
+                              <bdi dir={note.numberingSystem === 'latin' ? 'ltr' : 'rtl'}>
+                                {marker}
+                              </bdi>
+                            </span>
+                            {note.titleFa && (
+                              <h4 className="text-xs font-black" style={{ color: theme.ink }}>
+                                {renderMixedText(note.titleFa, `en-title-${note.id}`)}
+                              </h4>
+                            )}
+                          </div>
+
+                          {canReturnHere && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isFocused && hasReturnOrigin && onReturnToOrigin) {
+                                  onReturnToOrigin();
+                                } else if (backlink) {
+                                  onJumpToPassage(backlink.chapterId, backlink.blockId);
+                                }
+                                onClose();
+                              }}
+                              className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg border px-2 text-[11px] font-bold transition-opacity hover:opacity-80"
+                              style={{
+                                borderColor: theme.border,
+                                color: theme.accent,
+                              }}
+                            >
+                              <CornerUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span>بازگشت به متن</span>
+                            </button>
+                          )}
+                        </div>
+
+                        <div
+                          className="mt-2.5 space-y-2 text-xs leading-6"
+                          style={{ color: theme.ink }}
+                        >
+                          {note.paragraphsFa.map((para, pIdx) => (
+                            <p key={`${note.id}-p-${pIdx}`}>
+                              {renderMixedText(para, `en-${note.id}-p-${pIdx}`)}
+                            </p>
+                          ))}
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </div>

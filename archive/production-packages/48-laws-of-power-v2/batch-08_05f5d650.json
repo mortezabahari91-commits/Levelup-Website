@@ -1,0 +1,23 @@
+{
+  "batch": 8,
+  "page_range": [
+    215,
+    246
+  ],
+  "pages_inspected": 32,
+  "method": "independent line-by-line comparison of transcription against source page images",
+  "corrections": 2,
+  "unresolved": [],
+  "evidence_files": [
+    "verify-215-222.md",
+    "verify-223-230.md",
+    "verify-231-238.md",
+    "verify-239-246.md"
+  ],
+  "evidence_text": {
+    "verify-215-222.md": "# Verification batch08 pp.215-222\nCompared raw-a.txt line-by-line vs pg-215..222.png: missing lines, small omitted words, word order, names, numbers/dates, footnote markers, boundaries; unusual printed wording preserved (دوطرف p.215, نفودناپذیر p.217, سانفرانسیسکو p.221).\n\nCorrections: 0 — no discrepancies found; raw-a.txt unchanged.\n(A suspected replacement-character corruption at «در همین زمان» p.220 was a terminal display artifact; byte-level check confirmed the file is correct.) Verified: لئو تولستوی, کاستروچو کاستراکانی/لوکا/پیستویا قرن چهاردهم, انقلاب جولای ۱۸۳۰/تالیران, جورج واشنگتن, بهای حسد sidebar, ناتان آسوبل(۷۱) ۱۹۴۸, بالتازار گراسیان, قانون ۲۱, زمستان ۱۸۷۲/آسبوری هارپندینگ/ویلیام رالستون/بارون راشیلد, دهه‌ی ۱۸۴۰, فیلیپ آرنولد/جان اسلاک, یک‌ونیم میلیون دلار, چارلز تفانی, صد/سیصد هزار دلار, ساموئل ال. بارلو, ژنرال جورج برینتون مک کللان, بنجامین باتلر, هوریس گریلی/تریبون نیویورک, لوئیس جانین, هشت‌روز, یک‌میلیون دلار, ده میلیون دلاری, هفتصد هزار دلار, دوازده هزار دلار, آمستردام, کنتاکی, اینشتین, ۱۸۶۵/اتو فون بیسمارک. Boundaries continuous; p.218 short closing page, p.222 ends mid-sentence.\n",
+    "verify-223-230.md": "# Verification batch08 pp.223–230\n\nCompared `raw-a.txt` pp.223–230 line-by-line against source images\n`pg-223.png`–`pg-230.png`: missing lines, small omitted words, word order,\nnames, numbers/dates, footnote markers, page boundaries, similar-looking\ncharacters. Unusual printed wording preserved, never naturalized.\n\n## Corrections: 0\n\nNo discrepancies found; `raw-a.txt` unchanged.\n\nChecked in particular:\n- p.223: بیسمارک/کنت بلوم/کوئینز(۷۲), چند صد تالر, ضرب‌المثل چینی گراز و ببر,\n  کلودیوس, لویی سیزدهم; boundary into p.224 «خلع‌سلاح کردند.»\n- p.224: آرنولد و اسلاک, سعدی در گلستان quotation, *** separator.\n- p.225: آرتور شوپنهاور (۱۷۸۸-۱۸۶۰) as printed, تصویر ذهنی اُپوسوم(۷۳),\n  سند/بالتازار گراسیان, استثنا.\n- p.226: جوزف دووین/دورر, printed «تشخیص دادید» and «عشق فروختنی» preserved.\n- p.227: قانون ۲۲ heading, حکم, سرپیچی از قانون, جزیره‌ی مِلوس(۷۴),\n  ۴۱۶ پ. م, آتن/اسپارتا/ملوسی‌ها dialogue.\n- p.228: هِلاس, شاه‌بلوط و درخت انجیر sidebar, لئوناردو داوینچی.\n- p.229: تفسیر, کاردینال دِ رِتز (۱۶۱۳-۱۶۷۹), ولتر در لندن.\n- p.230: کتاب قهوه‌ای کوچک داستان‌ها؛ کلیفتون فادیمان ۱۹۸۵, پیروی از قانون,\n  برتولت برشت, دهه‌ی ۱۹۲۰, ۱۹۴۱, ۱۹۴۷, نوزدهم سپتامبر ۱۹۴۷, هالیوود ۱۹;\n  ends mid-sentence continuing to p.231.\n\nA suspected replacement-character corruption at «ایالات متحده» (p.230) was a\nterminal display artifact; byte-level check confirms 0 U+FFFD in the file.\nBoundaries continuous; no unresolved ambiguities.\n",
+    "verify-231-238.md": "# Verification batch08 pp.231–238\n\nCompared raw-b.txt line-by-line against pg-231.png–pg-238.png (missing lines, small omitted words, word order, names, numbers/dates, footnote markers, page boundaries, similar-looking characters). Unusual printed wording preserved (گوجیانگ p.233, راه کنش p.232, ضرب‌المثل اتیوپیایی).\n\n**Corrections: 0** — no discrepancies; raw-b.txt unchanged.\n\nChecked: برشت/کمیته/سی‌ام اکتبر/هالیوود ۱۹ (pp.231–232), تفسیر/کلیدهای دست‌یابی به قدرت headings, ملوسی‌ها/آتنی‌ها, گوجیان/گوجیانگ/وو/یو/۴۷۳ پ.م./سه‌سال (p.233), هوتا ماسایوشی/۱۸۵۷/میلان کوندرا/چکسلوواکی (p.234), تصویر ذهنی درخت بلوط, سند quote مسیح مقدس/انجیل متا باب پنجم آیات ۳۸ تا ۴۲/(۷۵), استثنا (p.235), short closing p.236 (پاندول), قانون ۲۳/حکم/سرپیچی از قانون, وو (Wu)/وو تسو هسیو/یوا/چی/۴۹۰ (p.237), تفسیر/سان تزو/غاز و اسب sidebar (p.238). Boundaries continuous; p.238 ends mid-sentence into p.239. No illegible fragments.\n",
+    "verify-239-246.md": "# Verification pp.239-246 (batch08 raw-b)\nCompared line-by-line vs pg-239..246.png: missing lines, small omitted words,\nword order, names, numbers/dates, footnotes (۷۶)(۷۷)(۷۸), boundaries.\nUnusual printed wording preserved (راشیلد، چاپایی، آرتینو/آریتینو، کازانووا).\nCorrections: 2, fixed in place.\n- p.241: «ثابت راشیلدها» -> «ثبات راشیلدها» as printed.\n- p.244: «پائولو آچلو» -> «پائولو اُچلو» as printed.\nNo other discrepancies. Dates verified ۱۸۱۲/۱۸۱۳/۱۸۲۴, هجده/شانزده ازدواج,\nکلوزویتز (۱۷۸۰-۱۸۳۱), گوته (۱۷۴۹-۱۸۳۲), قانون ۲۴ p.245, heading\nمیانه‌روی در چاپلوسی at p.246 foot, body continues next batch.\n"
+  }
+}

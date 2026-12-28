@@ -1,0 +1,19 @@
+{
+  "batch": 20,
+  "page_range": [
+    599,
+    609
+  ],
+  "pages_inspected": 11,
+  "method": "independent line-by-line comparison of transcription against source page images",
+  "corrections": 2,
+  "unresolved": [],
+  "evidence_files": [
+    "verify-599-604.md",
+    "verify-605-609.md"
+  ],
+  "evidence_text": {
+    "verify-599-604.md": "# Verification pp.599–604 (batch20)\n\nCompared `batch20/raw-a.txt` line-by-line against source images\n`pg-599.png`–`pg-604.png`: missing lines, small omitted words, word\norder, names, numbers/dates, Latin, endnote numbering, and page\nboundaries. Unusual printed wording preserved; nothing naturalized.\n\n**Corrections: 0** — no discrepancies found; `raw-a.txt` unchanged.\n\nChecked:\n- p.599: سان-تزو attribution (قرن چهارم پ. م.), استثنا heading, both\n  paragraphs, مائو quotation; short closing page of Law 48.\n- Endnotes sequential with no gaps/duplicates: p.600 nos. ۱–۲۱,\n  p.601 nos. ۲۲–۴۲, p.602 nos. ۴۳–۶۲ (no. ۴۲ continues from p.601),\n  p.603 nos. ۶۳–۸۴, p.604 nos. ۸۵–۱۰۱ (no. ۸۴ continues from p.603;\n  no. ۱۰۱ continues to p.605).\n- Latin entries exact: Niccolo Machiavelli, Janus, Pyrenees, Gonzaga,\n  Astorre Manfredi, Sen no Rikyu, Han Dynasty, Talleyrand, Zairean,\n  Fronde, Directory, Mayer Amschel, Chelm, Jerusalem,\n  St. Bartholomew's Eve; inline (KGB), (George Gordon Byron).\n- Names/figures exact: فیلیپ استانوپه، سان زی، کارل فیلیپو گوتفرد\n  فون کلاوزویتس، کنت کاستیکو، مهابهاراتا ۱۳ کتاب، جنگ‌های پانیک\n  ۲۶۴-۱۴۶ پ. م.، آماسیس اول/دوم، زامتیک سوم، کمبوجیه‌ی دوم،\n  هالیکارناسس/بدروم، کنت لِف نیکولاییویچ تولستوی، «بوهمیا»،\n  فالیسکان‌ها/فالری ۷۲ کیلومتر، جنگ‌های پلوپونسی ۴۳۱ تا ۴۰۴ پ. م.،\n  نویسنده‌ی هندی (۱۹۲۴-۱۹۹۶)، کتاب شهریار/داریوش آشوری/نشر آگه/\n  ۱۳۸۸، انجیل quotation no. ۷۵, جورج گوردون بایرون, کتاب شاخه‌ی\n  زرین/کاظم فیروزمند/نشر آگاه/۱۳۸۳, اویدیپوس (ادیپ) no. ۹۲,\n  لورنزو دوم دو مدیچی.\n- Printed forms preserved: سان زی، کنت کاستیکو، فیلیپو گوتفرد,\n  «تحت تأثیر فرهنگ ایشان را قرار گرفتند» (no. ۲۵), entries without\n  trailing م (nos. ۷, ۲۲, ۸۶, ۸۹), Latin-only entries.\n- Boundaries continuous; p.604 ends mid-entry (no. ۱۰۱) into p.605.\n- Unresolved ambiguities: none.\n",
+    "verify-605-609.md": "# Verification pp.605-609 (batch20)\nCompared raw-a.txt line-by-line against pg-605..609.png: endnote numbering,\nmissing lines/small words, word order, names, numbers/dates, Latin entries,\npage boundaries. Unusual printed wording preserved, nothing naturalized\n(ملکه‌ی بیزانس در قرن ششم پ. م. p.606, «سولو» یا «سولون» p.607,\nتهم ریش p.608, اروین جانسون اوگن رومل p.609, note ۱۷۸ without trailing م).\n\nCorrections: 2, fixed in place:\n- p.606 note ۱۲۵: (۴۸-۱۰۶ پ. م.) -> (۱۰۶-۴۸ پ. م.) as printed.\n- p.606 note ۱۳۱: (۷۲-۱۲۶پ. م.) -> (۱۲۶-۷۲پ. م.) as printed.\n(Suspected replacement characters at note ۱۵۱ جزیره‌ای p.607 were a\nterminal display artifact; byte-level check confirms correct ZWNJ form\nand 0 U+FFFD in the file.)\n\nEndnotes ۱۰۲-۱۸۴ present, sequential, no gaps/duplicates (note ۱۰۱\ncontinues at top of p.605; note ۱۳۵ splits across pp.606-607). Latin\nentries verified exact: Universal Doctor, Reb Feivel, CLEFS, FRAUD,\nSprezzatura/affectation, Vermeer, omaha, Oliver Cromwell, Mine,\nIndochina, La veglia, Maghrib, Queen Anne, Go, NEUE ZURCHER ZEITUNG,\nGreat Leap Forward. Numbers verified: ۴۳سالگی/دهه‌ی ۱۸۷۰, ۴۸ پ. م.,\n۳۱/۳۹/۴۱/۴۹ م., ۳۴۱ پ. م., ۱۵۵۸-۱۶۰۳ as printed, ۴۸۰ پ. م.\nBook ends p.609 with note ۱۸۴ «هرمس در اسطوره‌های یونان. م»; no پایان/\ncolophon/index. Unresolved ambiguities: none.\n"
+  }
+}

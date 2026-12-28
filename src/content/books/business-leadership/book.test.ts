@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { manuscript } from './manuscript';
 import { product } from './product';
-import { BOOK_MANUSCRIPTS, READABLE_BOOK_IDS } from '../../../data/books';
+import { READABLE_BOOK_IDS, loadBookManuscript } from '../../../data/books';
 import { PRODUCTS, SPEAKERS } from '../../../data/catalog';
 import { paginateChapterBlocks, searchBookChapters } from '../../../utils/reader';
 
 test('business-leadership manuscript satisfies publishing package contract and exact JSON parity', () => {
   const sourceJson = JSON.parse(
-    fs.readFileSync('public/assets/aistudio/manuscript_d5778597.json', 'utf8')
+    fs.readFileSync('archive/production-packages/aistudio/manuscript_d5778597.json', 'utf8')
   );
   assert.deepEqual(manuscript, sourceJson);
 
@@ -40,14 +40,14 @@ test('business-leadership manuscript satisfies publishing package contract and e
   assert.equal(totalBlocks, 316);
 });
 
-test('business-leadership product and manuscript are properly registered as free Brian Tracy book', () => {
+test('business-leadership product and manuscript are properly registered as free Brian Tracy book', async () => {
   assert.equal(product.id, 'business-leadership');
   assert.equal(product.speakerId, 'brian-tracy');
   assert.equal(product.priceToman, 0);
   assert.equal(product.format, 'book');
   assert.ok(SPEAKERS.some((s) => s.id === product.speakerId));
 
-  assert.equal(BOOK_MANUSCRIPTS['business-leadership'], manuscript);
+  assert.equal(await loadBookManuscript('business-leadership'), manuscript);
   assert.ok(READABLE_BOOK_IDS.has('business-leadership'));
 
   const matchingProducts = PRODUCTS.filter((p) => p.id === 'business-leadership');

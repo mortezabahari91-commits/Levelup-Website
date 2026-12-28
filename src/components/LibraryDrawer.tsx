@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { BookOpen, Bookmark, CheckCircle2, Highlighter, Lock, X } from 'lucide-react';
 import type { Product, Speaker } from '../data/catalog';
-import { READABLE_BOOK_IDS } from '../data/books';
+import { READABLE_BOOK_IDS, getBookSampleCount } from '../data/books';
 import { toPersianDigits } from '../utils/catalog';
 import type { BookProgressRecord, ReaderAnnotationsStore } from '../utils/reader';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
@@ -45,6 +45,12 @@ export function LibraryDrawer({
     const bookmarkCount = annotations.bookmarks.filter((b) => b.bookId === book.id).length;
     const highlightCount = annotations.highlights.filter((h) => h.bookId === book.id).length;
 
+    const sampleCount = getBookSampleCount(book.id);
+    const sampleBadgeLabel =
+      sampleCount && sampleCount > 0
+        ? `${toPersianDigits(sampleCount)} فصل نمونه رایگان`
+        : 'نمونه رایگان';
+
     return (
       <div
         key={book.id}
@@ -55,8 +61,14 @@ export function LibraryDrawer({
             <p className="text-[11px] font-medium text-[#9a9890]">
               {speaker?.nameFa ?? 'لول‌آپ فارسی'} ·{' '}
               <span className={isUnlocked ? 'text-[#FFD400]' : 'text-[#9a9890]'}>
-                {isUnlocked ? 'نسخهٔ کامل باز است' : '۲ فصل نمونه رایگان'}
+                {isUnlocked ? 'نسخهٔ کامل باز است' : sampleBadgeLabel}
               </span>
+              {book.publicationStatus === 'staging' && (
+                <>
+                  {' '}
+                  · <span className="text-amber-400">پیش‌نمایش داخلی</span>
+                </>
+              )}
             </p>
             <h4 className="mt-0.5 truncate text-sm font-black text-[#ecebe6]">{book.titleFa}</h4>
           </div>

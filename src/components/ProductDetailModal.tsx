@@ -117,8 +117,8 @@ export function ProductDetailModal({
               <div className="border-t border-[rgba(236,235,230,0.1)] pt-4">
                 <p className="mb-3 text-xs font-bold text-[#9a9890]">چه چیزهایی در این اثر می‌گیری:</p>
                 <ul className="space-y-2.5 text-sm text-[#ecebe6]/90">
-                  {product.highlightsFa.map((point) => (
-                    <li key={point} className="flex items-start gap-2.5">
+                  {product.highlightsFa.map((point, idx) => (
+                    <li key={`${product.id}-hl-${idx}`} className="flex items-start gap-2.5">
                       <Check
                         className="mt-1 h-4 w-4 shrink-0 text-[#FFD400]"
                         aria-hidden="true"

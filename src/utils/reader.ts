@@ -1,4 +1,4 @@
-import { normalizeSearchText } from './catalog';
+import { normalizeSearchText, toPersianDigits } from './catalog';
 
 export type ReaderFontId = 'vazirmatn' | 'amiri' | 'noto-naskh' | 'rubik';
 export type ReaderThemePreset = 'obsidian' | 'sepia' | 'paper' | 'slate' | 'custom';
@@ -62,18 +62,101 @@ export interface ReaderAnnotationsStore {
   highlights: ReaderHighlight[];
 }
 
+export type NoteNumberingSystem = 'persian' | 'latin';
+export type HeadingLevel = 2 | 3 | 4;
+export type SeparatorVariant = 'dots' | 'asterism' | 'line';
+
+export interface NoteReference {
+  /** Must match a BookNote.id in manuscript.notes */
+  noteId: string;
+  /** UTF-16 character offset within the hosting text string (0..text.length) where the inline marker appears */
+  offset: number;
+  /** Optional source-preserved override label for this reference marker */
+  labelFa?: string;
+}
+
+export interface BookNote {
+  /** Stable unique note identifier (e.g. "note-1", "en-184") */
+  id: string;
+  /** Source-preserved note number or label without automatic renumbering */
+  number: number | string;
+  /** Optional explicit display label (overrides automatic digit formatting of `number`) */
+  labelFa?: string;
+  /** Numbering system used when `labelFa` is omitted (defaults to 'persian') */
+  numberingSystem?: NoteNumberingSystem;
+  /** Optional distinction between footnote and endnote */
+  kind?: 'footnote' | 'endnote';
+  /** Optional short heading/subject for the note */
+  titleFa?: string;
+  /** One or more paragraphs of note body text */
+  paragraphsFa: string[];
+  /** Optional chapter ID if the manuscript also includes a full endnotes chapter */
+  chapterId?: string;
+  /** Optional block ID inside `chapterId` */
+  blockId?: string;
+}
+
+export interface ListItemNode {
+  /** Optional stable item identifier */
+  id?: string;
+  /** Item prose text */
+  textFa: string;
+  /** Optional inline structured footnote/endnote references within `textFa` */
+  noteRefs?: NoteReference[];
+  /** Optional nested child list items */
+  children?: ListItemNode[];
+  /** List style for `children` (defaults to 'unordered') */
+  childListStyle?: 'unordered' | 'ordered';
+  /** Starting number when `children` is ordered (defaults to 1) */
+  childStartNumber?: number;
+  /** Digit numbering system for `children` markers */
+  childNumberingSystem?: NoteNumberingSystem;
+}
+
 export interface BookContentBlock {
   id: string;
-  type: 'heading' | 'paragraph' | 'quote' | 'exercise' | 'image' | 'summary' | 'bullets';
+  type:
+    | 'heading'
+    | 'paragraph'
+    | 'quote'
+    | 'exercise'
+    | 'image'
+    | 'summary'
+    | 'bullets'
+    | 'separator';
   textFa: string;
   titleFa?: string;
   itemsFa?: string[];
+  /** Structured/nested list items for `bullets` blocks (takes precedence over `itemsFa` when present) */
+  items?: ListItemNode[];
+  /** List style for `bullets` blocks (defaults to 'unordered') */
+  listStyle?: 'unordered' | 'ordered';
+  /** Custom starting number for ordered `bullets` blocks (defaults to 1) */
+  startNumber?: number;
+  /** Digit numbering system for ordered `bullets` blocks (defaults to 'persian') */
+  numberingSystem?: NoteNumberingSystem;
+  /** Heading hierarchy level for `heading` blocks (defaults to 3) */
+  level?: HeadingLevel;
+  /** Attribution / source line for `quote` blocks */
+  attributionFa?: string;
+  /** Decorative style for `separator` blocks (defaults to 'asterism') */
+  variant?: SeparatorVariant;
+  /** Inline structured footnote/endnote references within `textFa` */
+  noteRefs?: NoteReference[];
   imageUrl?: string;
   captionFa?: string;
+  /** Accessible alt text for `image` blocks */
+  altFa?: string;
+  /** Optional CSS aspect ratio hint (e.g. '16/9' or '4/3') for `image` blocks */
+  aspectRatio?: string;
+  /** Image fit behavior (defaults to 'contain' to preserve aspect ratio without cropping) */
+  fit?: 'contain' | 'cover';
   /** Offset in the original block.textFa when split across pages in Paged Mode */
   sourceStartOffset?: number;
   /** Stable React key for split slices */
   sliceKey?: string;
+  /** Running ordered-list starting number when a list block is split across pages */
+  sliceStartNumber?: number;
   /** True when this block slice continues onto the next page */
   continuesNext?: boolean;
   /** True when this block slice is a continuation from the previous page */
@@ -87,13 +170,18 @@ export interface BookChapter {
   subtitleFa: string;
   readingMinutes: number;
   isSample: boolean;
+  /** Optional explicit chapter badge override (e.g. 'پیش‌گفتار', 'مقدمه', 'قانون ۱') */
+  badgeFa?: string;
   blocks: BookContentBlock[];
 }
 
 export interface BookManuscript {
   bookId: string;
+  schemaVersion?: '1.0' | '2.0';
+  revision?: string;
   totalSampleChapters: number;
   pdfUrl?: string;
+  notes?: BookNote[];
   chapters: BookChapter[];
 }
 
@@ -460,7 +548,7 @@ export function sanitizeReaderPrefs(raw: unknown): ReaderPreferences {
 
 export function sanitizeReaderProgress(
   raw: unknown,
-  validBookIds: Set<string>
+  validBookIds: ReadonlySet<string>
 ): Record<string, BookProgressRecord> {
   if (!raw || typeof raw !== 'object') return {};
   const result: Record<string, BookProgressRecord> = {};
@@ -496,7 +584,7 @@ export function sanitizeReaderProgress(
 
 export function sanitizeReaderAnnotations(
   raw: unknown,
-  validBookIds: Set<string>
+  validBookIds: ReadonlySet<string>
 ): ReaderAnnotationsStore {
   const empty: ReaderAnnotationsStore = { bookmarks: [], highlights: [] };
   if (!raw || typeof raw !== 'object') return empty;
@@ -570,6 +658,303 @@ export function sanitizeReaderAnnotations(
   return { bookmarks, highlights };
 }
 
+export function formatNoteMarkerLabel(
+  note: Pick<BookNote, 'number' | 'labelFa' | 'numberingSystem'>,
+  refLabelOverride?: string
+): string {
+  const override = refLabelOverride?.trim();
+  if (override) return override;
+  const explicit = note.labelFa?.trim();
+  if (explicit) return explicit;
+  if (note.numberingSystem === 'latin') {
+    return String(note.number);
+  }
+  return toPersianDigits(note.number);
+}
+
+export function formatListItemMarker(
+  indexNumber: number,
+  numberingSystem: NoteNumberingSystem = 'persian'
+): string {
+  return numberingSystem === 'latin' ? `${indexNumber}.` : `${toPersianDigits(indexNumber)}.`;
+}
+
+export function buildNoteIndex(notes?: BookNote[]): Map<string, BookNote> {
+  const map = new Map<string, BookNote>();
+  if (!notes || notes.length === 0) return map;
+  for (const note of notes) {
+    if (!note || typeof note.id !== 'string' || !note.id) continue;
+    if (!map.has(note.id)) {
+      map.set(note.id, note);
+    }
+  }
+  return map;
+}
+
+export interface NoteBacklinkLocation {
+  chapterId: string;
+  blockId: string;
+}
+
+function collectListItemNoteIds(items: ListItemNode[] | undefined, target: string[]): void {
+  if (!items || items.length === 0) return;
+  for (const item of items) {
+    if (item.noteRefs) {
+      for (const ref of item.noteRefs) {
+        if (ref.noteId) target.push(ref.noteId);
+      }
+    }
+    if (item.children) {
+      collectListItemNoteIds(item.children, target);
+    }
+  }
+}
+
+export function buildNoteBacklinkIndex(
+  chapters: BookChapter[]
+): Map<string, NoteBacklinkLocation> {
+  const map = new Map<string, NoteBacklinkLocation>();
+  for (const chapter of chapters) {
+    for (const block of chapter.blocks) {
+      if (block.noteRefs) {
+        for (const ref of block.noteRefs) {
+          if (ref.noteId && !map.has(ref.noteId)) {
+            map.set(ref.noteId, { chapterId: chapter.id, blockId: block.id });
+          }
+        }
+      }
+      if (block.items) {
+        const nestedIds: string[] = [];
+        collectListItemNoteIds(block.items, nestedIds);
+        for (const noteId of nestedIds) {
+          if (!map.has(noteId)) {
+            map.set(noteId, { chapterId: chapter.id, blockId: block.id });
+          }
+        }
+      }
+    }
+  }
+  return map;
+}
+
+export function formatChapterBadgeFa(
+  chapter: Pick<BookChapter, 'index' | 'titleFa' | 'badgeFa'>
+): string {
+  if (chapter.badgeFa?.trim()) {
+    return chapter.badgeFa.trim();
+  }
+
+  const title = (chapter.titleFa ?? '').trim();
+  const normalized = normalizeSearchText(title);
+  const boundary = '(?=$|[\\s:؛،—\\-–.(«])';
+
+  if (new RegExp(`^(?:پیش\\s*گفتار|پیشگفتار)${boundary}`).test(normalized)) {
+    return 'پیش‌گفتار';
+  }
+  if (new RegExp(`^مقدمه${boundary}`).test(normalized)) {
+    return 'مقدمه';
+  }
+  if (new RegExp(`^دیباچه${boundary}`).test(normalized)) {
+    return 'دیباچه';
+  }
+  if (new RegExp(`^(?:سرآغاز|سراغاز)${boundary}`).test(normalized)) {
+    return 'سرآغاز';
+  }
+  if (new RegExp(`^(?:یادداشت|سخن)\\s+مترجم${boundary}`).test(normalized)) {
+    return 'یادداشت مترجم';
+  }
+  if (/^(?:پانوشت|پی\s*نوشت|پانویس)/.test(normalized)) {
+    return 'پانوشت‌ها';
+  }
+  if (new RegExp(`^(?:جمع\\s*بندی|جمعبندی)${boundary}`).test(normalized)) {
+    return 'جمع‌بندی';
+  }
+  if (new RegExp(`^نتیجه\\s*گیری${boundary}`).test(normalized)) {
+    return 'نتیجه‌گیری';
+  }
+  if (new RegExp(`^(?:مؤخره|موخره)${boundary}`).test(normalized)) {
+    return 'مؤخره';
+  }
+  if (new RegExp(`^سخن\\s+پایانی${boundary}`).test(normalized)) {
+    return 'سخن پایانی';
+  }
+  if (new RegExp(`^(?:منابع|کتاب\\s*نامه|کتابنامه)${boundary}`).test(normalized)) {
+    return 'منابع';
+  }
+
+  const explicitNumberedChapter = normalized.match(new RegExp(`^(فصل|قانون|بخش)\\s+(\\d+)${boundary}`));
+  if (explicitNumberedChapter) {
+    return `${explicitNumberedChapter[1]} ${toPersianDigits(explicitNumberedChapter[2])}`;
+  }
+
+  if (chapter.index === 0) {
+    return 'مقدمه';
+  }
+  return `فصل ${toPersianDigits(chapter.index)}`;
+}
+
+export interface DirectionRun {
+  text: string;
+  isLtr: boolean;
+}
+
+const LATIN_RUN_RE =
+  /[A-Za-z][A-Za-z0-9_+&@#/%'’.:-]*(?:\s+[A-Za-z0-9][A-Za-z0-9_+&@#/%'’.:-]*)*/g;
+const TRAILING_SENTENCE_PUNCT_RE = /[.,:;!?)}\]]+$/;
+
+/**
+ * Purely visual BiDi segmentation: isolates embedded Latin/LTR runs inside Persian prose
+ * for `<bdi dir="ltr">` rendering without modifying a single character of the original text.
+ */
+export function splitMixedDirectionRuns(text: string): DirectionRun[] {
+  if (!text) return [];
+  if (!/[A-Za-z]/.test(text)) {
+    return [{ text, isLtr: false }];
+  }
+
+  const runs: DirectionRun[] = [];
+  let cursor = 0;
+  LATIN_RUN_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = LATIN_RUN_RE.exec(text)) !== null) {
+    const start = match.index;
+    let rawRun = match[0];
+    const trailingPunct = rawRun.match(TRAILING_SENTENCE_PUNCT_RE);
+    if (trailingPunct) {
+      rawRun = rawRun.slice(0, rawRun.length - trailingPunct[0].length);
+    }
+    if (!rawRun || !/[A-Za-z]/.test(rawRun)) {
+      continue;
+    }
+
+    if (start > cursor) {
+      runs.push({ text: text.slice(cursor, start), isLtr: false });
+    }
+    runs.push({ text: rawRun, isLtr: true });
+    cursor = start + rawRun.length;
+  }
+
+  if (cursor < text.length) {
+    runs.push({ text: text.slice(cursor), isLtr: false });
+  }
+
+  return runs;
+}
+
+const DIGIT_TO_ASCII: Record<string, string> = {
+  '۰': '0',
+  '۱': '1',
+  '۲': '2',
+  '۳': '3',
+  '۴': '4',
+  '۵': '5',
+  '۶': '6',
+  '۷': '7',
+  '۸': '8',
+  '۹': '9',
+  '٠': '0',
+  '١': '1',
+  '٢': '2',
+  '٣': '3',
+  '٤': '4',
+  '٥': '5',
+  '٦': '6',
+  '٧': '7',
+  '٨': '8',
+  '٩': '9',
+};
+
+const DIACRITIC_OR_TATWEEL_RE = /[\u064B-\u065F\u0670\u0640]/;
+
+function normalizeSingleSearchChar(ch: string): string {
+  const lower = ch.toLowerCase();
+  if (lower === 'ي' || lower === 'ى') return 'ی';
+  if (lower === 'ك') return 'ک';
+  if (lower === 'ة' || lower === 'ۀ') return 'ه';
+  if (lower === 'أ' || lower === 'إ' || lower === 'آ') return 'ا';
+  return DIGIT_TO_ASCII[lower] ?? lower;
+}
+
+export interface TextRange {
+  start: number;
+  end: number;
+}
+
+/**
+ * Finds exact original-string `[start, end)` match ranges using the same Persian
+ * normalization rules as `normalizeSearchText` (Arabic/Persian variants, diacritics,
+ * ZWNJ/space equivalence, and Persian/Arabic-Indic/ASCII digits).
+ */
+export function findNormalizedMatchRanges(text: string, rawQuery: string): TextRange[] {
+  const normalizedQuery = normalizeSearchText(rawQuery);
+  if (normalizedQuery.length < 2 || !text) return [];
+
+  const normChars: string[] = [];
+  const origStarts: number[] = [];
+  const origEnds: number[] = [];
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (DIACRITIC_OR_TATWEEL_RE.test(ch)) {
+      if (origEnds.length > 0) {
+        origEnds[origEnds.length - 1] = i + 1;
+      }
+      continue;
+    }
+
+    if (ch === '\u200c' || /\s/.test(ch)) {
+      if (normChars.length === 0) continue;
+      if (normChars[normChars.length - 1] === ' ') {
+        origEnds[origEnds.length - 1] = i + 1;
+      } else {
+        normChars.push(' ');
+        origStarts.push(i);
+        origEnds.push(i + 1);
+      }
+      continue;
+    }
+
+    normChars.push(normalizeSingleSearchChar(ch));
+    origStarts.push(i);
+    origEnds.push(i + 1);
+  }
+
+  while (normChars.length > 0 && normChars[normChars.length - 1] === ' ') {
+    normChars.pop();
+    origStarts.pop();
+    origEnds.pop();
+  }
+
+  if (normChars.length < normalizedQuery.length) return [];
+
+  const normStr = normChars.join('');
+  const ranges: TextRange[] = [];
+  let searchFrom = 0;
+
+  while (searchFrom <= normStr.length - normalizedQuery.length) {
+    const foundIdx = normStr.indexOf(normalizedQuery, searchFrom);
+    if (foundIdx === -1) break;
+    const endNormIdx = foundIdx + normalizedQuery.length - 1;
+    const start = origStarts[foundIdx];
+    const end = origEnds[endNormIdx];
+    if (end > start) {
+      ranges.push({ start, end });
+    }
+    searchFrom = foundIdx + normalizedQuery.length;
+  }
+
+  return ranges;
+}
+
+function flattenListItemTexts(items: ListItemNode[] | undefined, acc: string[]): void {
+  if (!items || items.length === 0) return;
+  for (const item of items) {
+    if (item.textFa) acc.push(item.textFa);
+    if (item.children) flattenListItemTexts(item.children, acc);
+  }
+}
+
 export interface SearchHit {
   chapterId: string;
   chapterIndex: number;
@@ -591,11 +976,18 @@ export function searchBookChapters(
   for (const chapter of chapters) {
     if (!unlocked && !chapter.isSample) continue;
     for (const block of chapter.blocks) {
+      if (block.type === 'separator') continue;
+      const nestedItemTexts: string[] = [];
+      if (block.items) {
+        flattenListItemTexts(block.items, nestedItemTexts);
+      }
       const searchableSource = [
         block.titleFa ?? '',
         block.textFa,
+        block.attributionFa ?? '',
         block.captionFa ?? '',
         ...(block.itemsFa ?? []),
+        ...nestedItemTexts,
       ]
         .filter(Boolean)
         .join(' — ');
@@ -604,14 +996,11 @@ export function searchBookChapters(
       const normalizedBlock = normalizeSearchText(searchableSource);
       if (!normalizedBlock.includes(normalizedQuery)) continue;
 
-      const idx = normalizedBlock.indexOf(normalizedQuery);
-      const ratio = idx / Math.max(1, normalizedBlock.length);
-      const approxCenter = Math.floor(ratio * searchableSource.length);
-      const snippetStart = Math.max(0, approxCenter - 45);
-      const snippetEnd = Math.min(
-        searchableSource.length,
-        approxCenter + rawQuery.trim().length + 75
-      );
+      const matchRanges = findNormalizedMatchRanges(searchableSource, rawQuery);
+      const firstMatch = matchRanges[0];
+      if (!firstMatch) continue;
+      const snippetStart = Math.max(0, firstMatch.start - 45);
+      const snippetEnd = Math.min(searchableSource.length, firstMatch.end + 75);
       const prefix = snippetStart > 0 ? '…' : '';
       const suffix = snippetEnd < searchableSource.length ? '…' : '';
 
@@ -683,37 +1072,55 @@ export function buildTextSegments(
   const trimmedQuery = searchQuery?.trim() ?? '';
   if (trimmedQuery.length < 2) return baseSegments;
 
-  // Apply exact/case-insensitive match markers inside segments
-  const escaped = trimmedQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp(escaped, 'gi');
+  // Apply Persian-normalized match ranges across the full string, preserving highlight spans
+  const matchRanges = findNormalizedMatchRanges(text, trimmedQuery);
+  if (matchRanges.length === 0) return baseSegments;
+
   const finalSegments: TextSegment[] = [];
+  let rangeIdx = 0;
 
   for (const seg of baseSegments) {
-    let lastIdx = 0;
-    let match: RegExpExecArray | null;
-    re.lastIndex = 0;
-    while ((match = re.exec(seg.text)) !== null) {
-      if (match.index > lastIdx) {
+    let segCursor = seg.start;
+
+    while (rangeIdx < matchRanges.length && matchRanges[rangeIdx].end <= seg.start) {
+      rangeIdx += 1;
+    }
+
+    let localRangeIdx = rangeIdx;
+    while (localRangeIdx < matchRanges.length && matchRanges[localRangeIdx].start < seg.end) {
+      const mStart = Math.max(segCursor, matchRanges[localRangeIdx].start);
+      const mEnd = Math.min(seg.end, matchRanges[localRangeIdx].end);
+
+      if (mStart > segCursor) {
         finalSegments.push({
-          text: seg.text.slice(lastIdx, match.index),
-          start: seg.start + lastIdx,
-          end: seg.start + match.index,
+          text: text.slice(segCursor, mStart),
+          start: segCursor,
+          end: mStart,
           highlight: seg.highlight,
         });
       }
-      finalSegments.push({
-        text: match[0],
-        start: seg.start + match.index,
-        end: seg.start + match.index + match[0].length,
-        highlight: seg.highlight,
-        isSearchMatch: true,
-      });
-      lastIdx = match.index + match[0].length;
+      if (mEnd > mStart) {
+        finalSegments.push({
+          text: text.slice(mStart, mEnd),
+          start: mStart,
+          end: mEnd,
+          highlight: seg.highlight,
+          isSearchMatch: true,
+        });
+        segCursor = mEnd;
+      }
+
+      if (matchRanges[localRangeIdx].end <= seg.end) {
+        localRangeIdx += 1;
+      } else {
+        break;
+      }
     }
-    if (lastIdx < seg.text.length) {
+
+    if (segCursor < seg.end) {
       finalSegments.push({
-        text: seg.text.slice(lastIdx),
-        start: seg.start + lastIdx,
+        text: text.slice(segCursor, seg.end),
+        start: segCursor,
         end: seg.end,
         highlight: seg.highlight,
       });
@@ -919,6 +1326,53 @@ function findNaturalSplitOffset(
   return hardEnd;
 }
 
+function parseAspectRatioValue(aspectRatio?: string): number | null {
+  if (!aspectRatio) return null;
+  const parts = aspectRatio.split('/').map((p) => Number(p.trim()));
+  if (parts.length === 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1]) && parts[0] > 0 && parts[1] > 0) {
+    return parts[0] / parts[1];
+  }
+  const single = Number(aspectRatio.trim());
+  if (Number.isFinite(single) && single > 0) return single;
+  return null;
+}
+
+function getBlockListNodes(block: BookContentBlock): ListItemNode[] {
+  if (block.items && block.items.length > 0) return block.items;
+  return (block.itemsFa ?? []).map((textFa) => ({ textFa }));
+}
+
+function partitionNoteRefsForSplit(
+  noteRefs: NoteReference[] | undefined,
+  baseOffset: number,
+  splitOffset: number,
+  headLength: number
+): { headNoteRefs?: NoteReference[]; tailNoteRefs?: NoteReference[] } {
+  if (!noteRefs || noteRefs.length === 0) {
+    return {};
+  }
+  const splitAbsolute = baseOffset + splitOffset;
+  const headMaxAbsolute = baseOffset + headLength;
+  const headNoteRefs: NoteReference[] = [];
+  const tailNoteRefs: NoteReference[] = [];
+
+  for (const ref of noteRefs) {
+    if (ref.offset <= splitAbsolute) {
+      headNoteRefs.push({
+        ...ref,
+        offset: Math.min(headMaxAbsolute, ref.offset),
+      });
+    } else {
+      tailNoteRefs.push(ref);
+    }
+  }
+
+  return {
+    headNoteRefs: headNoteRefs.length > 0 ? headNoteRefs : undefined,
+    tailNoteRefs: tailNoteRefs.length > 0 ? tailNoteRefs : undefined,
+  };
+}
+
 /**
  * Dynamically paginates chapter blocks into balanced, full viewport pages using live
  * typography measurements, keep-with-next heading protection, and natural paragraph splitting.
@@ -939,10 +1393,46 @@ export function paginateChapterBlocks(
   const linePx = opts.fontSizePx * opts.lineHeight;
   const headerCostPx = isMobile ? 88 : 132;
 
+  const measureListNodesHeight = (
+    items: ListItemNode[],
+    baseWidth: number,
+    itemFontSize: number,
+    itemLinePx: number,
+    itemGapPx: number,
+    depth = 0
+  ): number => {
+    const indentPx = depth * 22;
+    const width = Math.max(150, baseWidth - indentPx);
+    let total = 0;
+    for (const item of items) {
+      const lines = measureWrappedLines(item.textFa, width, itemFontSize, opts.fontCss);
+      total += Math.max(1, lines.length) * itemLinePx + itemGapPx;
+      if (item.children && item.children.length > 0) {
+        total +=
+          6 +
+          measureListNodesHeight(
+            item.children,
+            baseWidth,
+            itemFontSize * 0.96,
+            itemLinePx * 0.96,
+            Math.max(4, itemGapPx - 2),
+            depth + 1
+          );
+      }
+    }
+    return total;
+  };
+
   const measureBlockHeight = (block: BookContentBlock, isTopOfPage: boolean): number => {
+    if (block.type === 'separator') {
+      return isTopOfPage ? 24 : 38;
+    }
+
     if (block.type === 'image') {
-      const maxImgH = isMobile ? 240 : 320;
-      const imgH = Math.min(maxImgH, Math.round(effectiveWidth * 0.58));
+      const maxImgH = isMobile ? 280 : 380;
+      const ratio = parseAspectRatioValue(block.aspectRatio);
+      const estimatedImgH = ratio ? Math.round(effectiveWidth / ratio) : Math.round(effectiveWidth * 0.62);
+      const imgH = Math.max(140, Math.min(maxImgH, estimatedImgH));
       const captionLines = block.captionFa
         ? Math.max(1, measureWrappedLines(block.captionFa, effectiveWidth - 32, 12, opts.fontCss).length)
         : 0;
@@ -951,23 +1441,29 @@ export function paginateChapterBlocks(
     }
 
     if (block.type === 'heading') {
-      const headingSize = opts.fontSizePx * 1.16;
+      const level = block.level ?? 3;
+      const scale = level === 2 ? 1.28 : level === 4 ? 1.04 : 1.16;
+      const headingSize = opts.fontSizePx * scale;
       const lines = measureWrappedLines(block.textFa, effectiveWidth, headingSize, opts.fontCss, '800');
       const lineCount = Math.max(1, lines.length);
-      return lineCount * (headingSize * 1.38) + (isTopOfPage ? 14 : 34);
+      const topGap = level === 2 ? 42 : level === 4 ? 24 : 34;
+      return lineCount * (headingSize * 1.38) + (isTopOfPage ? 14 : topGap);
     }
 
     if (block.type === 'bullets' || block.type === 'summary') {
       const isSummary = block.type === 'summary';
       const itemFontSize = isSummary ? opts.fontSizePx * 0.86 : opts.fontSizePx * 0.96;
       const itemLinePx = itemFontSize * (isSummary ? 1.68 : 1.78);
-      const itemWidth = Math.max(180, effectiveWidth - (isSummary ? 44 : 22));
-      let itemsHeight = 0;
-      const items = block.itemsFa ?? [];
-      for (const item of items) {
-        const lines = measureWrappedLines(item, itemWidth, itemFontSize, opts.fontCss);
-        itemsHeight += Math.max(1, lines.length) * itemLinePx + (isSummary ? 6 : 8);
-      }
+      const itemWidth = Math.max(180, effectiveWidth - (isSummary ? 44 : 28));
+      const nodes = getBlockListNodes(block);
+      const itemsHeight = measureListNodesHeight(
+        nodes,
+        itemWidth,
+        itemFontSize,
+        itemLinePx,
+        isSummary ? 6 : 8,
+        0
+      );
       const leadInH =
         !isSummary && !block.isContinuation && block.textFa
           ? Math.max(1, measureWrappedLines(block.textFa, effectiveWidth, itemFontSize, opts.fontCss, '700').length) *
@@ -982,7 +1478,16 @@ export function paginateChapterBlocks(
     if (block.type === 'quote') {
       const qSize = opts.fontSizePx * 1.02;
       const lines = measureWrappedLines(block.textFa, effectiveWidth, qSize, opts.fontCss, '700');
-      return Math.max(1, lines.length) * (qSize * 1.7) + (isTopOfPage ? 32 : 46);
+      const attrH =
+        !block.continuesNext && block.attributionFa
+          ? Math.max(
+              1,
+              measureWrappedLines(block.attributionFa, effectiveWidth - 20, opts.fontSizePx * 0.85, opts.fontCss).length
+            ) *
+              (opts.fontSizePx * 0.85 * 1.5) +
+            12
+          : 0;
+      return Math.max(1, lines.length) * (qSize * 1.7) + attrH + (isTopOfPage ? 32 : 46);
     }
 
     if (block.type === 'exercise') {
@@ -1113,9 +1618,17 @@ export function paginateChapterBlocks(
         continue;
       }
 
+      const { headNoteRefs, tailNoteRefs } = partitionNoteRefsForSplit(
+        block.noteRefs,
+        baseOffset,
+        splitOffset,
+        headText.length
+      );
+
       const headSlice: BookContentBlock = {
         ...block,
         textFa: headText,
+        noteRefs: headNoteRefs,
         sourceStartOffset: baseOffset,
         sliceKey: `${block.id}@${baseOffset}`,
         continuesNext: true,
@@ -1123,6 +1636,7 @@ export function paginateChapterBlocks(
       const tailSlice: BookContentBlock = {
         ...block,
         textFa: tailText,
+        noteRefs: tailNoteRefs,
         sourceStartOffset: baseOffset + tailStart,
         sliceKey: `${block.id}@${baseOffset + tailStart}`,
         isContinuation: true,
@@ -1135,51 +1649,70 @@ export function paginateChapterBlocks(
       continue;
     }
 
-    // 3. BULLETS: Split cleanly between bullet items if needed so we don't leave giant empty gaps
-    if (block.type === 'bullets' && block.itemsFa && block.itemsFa.length >= 4) {
-      const fullH = measureBlockHeight(block, isTopOfPage);
-      if (usedHeight + fullH <= pageHeightBudget) {
-        currentBlocks.push(block);
-        usedHeight += fullH;
-        qIdx += 1;
-        continue;
-      }
-
-      const itemFontSize = opts.fontSizePx * 0.98;
-      const itemLinePx = itemFontSize * 1.85;
-      const itemWidth = Math.max(180, effectiveWidth - 24);
-      const remainingPx = pageHeightBudget - usedHeight - (isTopOfPage ? 20 : 32);
-      let accH = 0;
-      let fitCount = 0;
-      for (const item of block.itemsFa) {
-        const lines = measureWrappedLines(item, itemWidth, itemFontSize, opts.fontCss);
-        const h = Math.max(1, lines.length) * itemLinePx + 10;
-        if (accH + h <= remainingPx) {
-          accH += h;
-          fitCount += 1;
-        } else {
-          break;
+    // 3. BULLETS (ordered/unordered/nested): Split cleanly between top-level items while preserving ordered numbering
+    if (block.type === 'bullets') {
+      const hasStructuredItems = Boolean(block.items && block.items.length > 0);
+      const listNodes = getBlockListNodes(block);
+      if (listNodes.length >= 4) {
+        const fullH = measureBlockHeight(block, isTopOfPage);
+        if (usedHeight + fullH <= pageHeightBudget) {
+          currentBlocks.push(block);
+          usedHeight += fullH;
+          qIdx += 1;
+          continue;
         }
-      }
 
-      if (fitCount >= 2 && block.itemsFa.length - fitCount >= 2) {
-        const headSlice: BookContentBlock = {
-          ...block,
-          itemsFa: block.itemsFa.slice(0, fitCount),
-          sliceKey: `${block.id}@items0`,
-          continuesNext: true,
-        };
-        const tailSlice: BookContentBlock = {
-          ...block,
-          itemsFa: block.itemsFa.slice(fitCount),
-          sliceKey: `${block.id}@items${fitCount}`,
-          isContinuation: true,
-        };
-        currentBlocks.push(headSlice);
-        flushPage();
-        queue.splice(qIdx + 1, 0, tailSlice);
-        qIdx += 1;
-        continue;
+        const itemFontSize = opts.fontSizePx * 0.96;
+        const itemLinePx = itemFontSize * 1.78;
+        const itemWidth = Math.max(180, effectiveWidth - 28);
+        const leadInH =
+          !block.isContinuation && block.textFa
+            ? Math.max(1, measureWrappedLines(block.textFa, effectiveWidth, itemFontSize, opts.fontCss, '700').length) *
+                itemLinePx +
+              8
+            : 0;
+        const remainingPx = pageHeightBudget - usedHeight - leadInH - (isTopOfPage ? 20 : 32);
+        let accH = 0;
+        let fitCount = 0;
+        for (const node of listNodes) {
+          const h = measureListNodesHeight([node], itemWidth, itemFontSize, itemLinePx, 8, 0);
+          if (accH + h <= remainingPx) {
+            accH += h;
+            fitCount += 1;
+          } else {
+            break;
+          }
+        }
+
+        const minHeadItems = currentBlocks.length === 0 ? 1 : 2;
+        const minTailItems = currentBlocks.length === 0 ? 1 : 2;
+        if (fitCount >= minHeadItems && listNodes.length - fitCount >= minTailItems) {
+          const currentStartNum = block.sliceStartNumber ?? block.startNumber ?? 1;
+          const nextStartNum = currentStartNum + fitCount;
+          const headSlice: BookContentBlock = {
+            ...block,
+            ...(hasStructuredItems
+              ? { items: block.items!.slice(0, fitCount) }
+              : { itemsFa: block.itemsFa!.slice(0, fitCount) }),
+            sliceStartNumber: currentStartNum,
+            sliceKey: `${block.id}@items${currentStartNum}`,
+            continuesNext: true,
+          };
+          const tailSlice: BookContentBlock = {
+            ...block,
+            ...(hasStructuredItems
+              ? { items: block.items!.slice(fitCount) }
+              : { itemsFa: block.itemsFa!.slice(fitCount) }),
+            sliceStartNumber: nextStartNum,
+            sliceKey: `${block.id}@items${nextStartNum}`,
+            isContinuation: true,
+          };
+          currentBlocks.push(headSlice);
+          flushPage();
+          queue.splice(qIdx + 1, 0, tailSlice);
+          qIdx += 1;
+          continue;
+        }
       }
     }
 
@@ -1188,7 +1721,7 @@ export function paginateChapterBlocks(
       const qSize = opts.fontSizePx * 1.02;
       const qLinePx = qSize * 1.7;
       const qLines = measureWrappedLines(block.textFa, effectiveWidth, qSize, opts.fontCss, '700');
-      const fullH = Math.max(1, qLines.length) * qLinePx + (isTopOfPage ? 32 : 46);
+      const fullH = measureBlockHeight(block, isTopOfPage);
 
       if (usedHeight + fullH <= pageHeightBudget) {
         currentBlocks.push(block);
@@ -1211,9 +1744,16 @@ export function paginateChapterBlocks(
             }
             const tailText = block.textFa.slice(tailStart);
             if (tailText) {
+              const { headNoteRefs, tailNoteRefs } = partitionNoteRefsForSplit(
+                block.noteRefs,
+                baseOffset,
+                splitOffset,
+                headText.length
+              );
               currentBlocks.push({
                 ...block,
                 textFa: headText,
+                noteRefs: headNoteRefs,
                 sourceStartOffset: baseOffset,
                 sliceKey: `${block.id}@${baseOffset}`,
                 continuesNext: true,
@@ -1222,6 +1762,7 @@ export function paginateChapterBlocks(
               queue.splice(qIdx + 1, 0, {
                 ...block,
                 textFa: tailText,
+                noteRefs: tailNoteRefs,
                 sourceStartOffset: baseOffset + tailStart,
                 sliceKey: `${block.id}@${baseOffset + tailStart}`,
                 isContinuation: true,
@@ -1234,7 +1775,7 @@ export function paginateChapterBlocks(
       }
     }
 
-    // 4. COHESIVE BLOCKS (image, summary, short quote, exercise, short bullets)
+    // 4. COHESIVE BLOCKS (image, summary, short quote, exercise, short bullets, separator)
     const blockH = measureBlockHeight(block, isTopOfPage);
     const onlyHasHeading =
       currentBlocks.length === 1 && currentBlocks[0].type === 'heading';
@@ -1258,6 +1799,199 @@ export function paginateChapterBlocks(
   }
 
   return pages;
+}
+
+export interface ReadingAnchor {
+  chapterId: string;
+  blockId: string;
+  offset: number;
+  fallbackRatio: number;
+}
+
+export function extractReadingAnchorFromPage(
+  chapterId: string,
+  pages: PagedChapterSlice[],
+  pageIndex: number
+): ReadingAnchor | null {
+  if (pages.length === 0) return null;
+  const clampedIdx = Math.max(0, Math.min(pages.length - 1, pageIndex));
+  const firstBlock = pages[clampedIdx]?.blocks[0];
+  if (!firstBlock) return null;
+  return {
+    chapterId,
+    blockId: firstBlock.id,
+    offset: firstBlock.sourceStartOffset ?? 0,
+    fallbackRatio: pages.length > 1 ? clampedIdx / (pages.length - 1) : 0,
+  };
+}
+
+export function resolveAnchorPageIndex(
+  pages: PagedChapterSlice[],
+  anchor: ReadingAnchor | null
+): number {
+  if (pages.length === 0) return 0;
+  if (!anchor) return 0;
+
+  let bestBlockMatchIdx = -1;
+  let bestOffsetDiff = Number.POSITIVE_INFINITY;
+
+  for (let i = 0; i < pages.length; i++) {
+    for (const block of pages[i].blocks) {
+      if (block.id !== anchor.blockId) continue;
+      const start = block.sourceStartOffset ?? 0;
+      const end = start + block.textFa.length;
+      if (anchor.offset >= start && anchor.offset <= end) {
+        return i;
+      }
+      const diff = Math.abs(anchor.offset - start);
+      if (diff < bestOffsetDiff) {
+        bestOffsetDiff = diff;
+        bestBlockMatchIdx = i;
+      }
+    }
+  }
+
+  if (bestBlockMatchIdx >= 0) {
+    return bestBlockMatchIdx;
+  }
+
+  const clampedRatio = Math.max(0, Math.min(1, anchor.fallbackRatio));
+  return Math.max(0, Math.min(pages.length - 1, Math.round(clampedRatio * (pages.length - 1))));
+}
+
+export interface PaginationCacheContext {
+  bookId?: string;
+  revision?: string;
+}
+
+function computeChapterContentFingerprint(chapter: Pick<BookChapter, 'id' | 'blocks'>): string {
+  let hash = 2166136261;
+  const mix = (n: number) => {
+    hash ^= n;
+    hash = Math.imul(hash, 16777619);
+  };
+  const mixStr = (s: string) => {
+    for (let i = 0; i < s.length; i++) {
+      mix(s.charCodeAt(i));
+    }
+  };
+
+  mix(chapter.blocks.length);
+  for (let i = 0; i < chapter.blocks.length; i++) {
+    const b = chapter.blocks[i];
+    mixStr(b.id);
+    mixStr(b.type);
+    mix(b.textFa.length);
+    if (b.textFa.length > 0) {
+      mix(b.textFa.charCodeAt(0));
+      mix(b.textFa.charCodeAt(b.textFa.length - 1));
+    }
+    if (b.level) mix(b.level);
+    if (b.startNumber) mix(b.startNumber);
+    if (b.itemsFa) mix(b.itemsFa.length);
+    if (b.items) mix(b.items.length);
+    if (b.noteRefs) mix(b.noteRefs.length);
+    if (b.attributionFa) mix(b.attributionFa.length);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+export function buildPaginationCacheKey(
+  chapter: Pick<BookChapter, 'id' | 'blocks'>,
+  opts: PaginateOptions,
+  fontsLoadedTick = 0,
+  context?: PaginationCacheContext
+): string {
+  const stageW = opts.stageWidth ?? opts.viewportWidth;
+  const stageH = opts.stageHeight ?? opts.viewportHeight;
+  const contentFingerprint = context?.revision
+    ? `rev:${context.revision}`
+    : `fp:${computeChapterContentFingerprint(chapter)}`;
+  return [
+    context?.bookId ?? '',
+    contentFingerprint,
+    chapter.id,
+    chapter.blocks.length,
+    opts.viewportWidth,
+    opts.viewportHeight,
+    stageW,
+    stageH,
+    opts.fontSizePx,
+    opts.lineHeight,
+    opts.measurePx,
+    opts.fontCss ?? '',
+    fontsLoadedTick,
+  ].join('|');
+}
+
+export interface PaginationCacheStats {
+  hits: number;
+  misses: number;
+  size: number;
+}
+
+/**
+ * Bounded LRU cache for active-chapter pagination results.
+ * Keyed on bookId, manuscript revision / content fingerprint, chapter ID, and layout metrics
+ * so theme/brightness/bookmark/highlight/search changes never trigger re-pagination while
+ * cross-book or edited-manuscript collisions remain impossible.
+ */
+export class ChapterPaginationCache {
+  private readonly maxEntries: number;
+  private readonly cache = new Map<string, PagedChapterSlice[]>();
+  private hitsCount = 0;
+  private missesCount = 0;
+
+  constructor(maxEntries = 32) {
+    this.maxEntries = Math.max(1, maxEntries);
+  }
+
+  getOrPaginate(
+    chapter: Pick<BookChapter, 'id' | 'blocks'>,
+    opts: PaginateOptions,
+    fontsLoadedTick = 0,
+    paginator: (
+      blocks: BookContentBlock[],
+      options: PaginateOptions
+    ) => PagedChapterSlice[] = paginateChapterBlocks,
+    context?: PaginationCacheContext
+  ): PagedChapterSlice[] {
+    const key = buildPaginationCacheKey(chapter, opts, fontsLoadedTick, context);
+    const existing = this.cache.get(key);
+    if (existing) {
+      this.cache.delete(key);
+      this.cache.set(key, existing);
+      this.hitsCount += 1;
+      return existing;
+    }
+
+    const pages = paginator(chapter.blocks, opts);
+    this.cache.set(key, pages);
+    this.missesCount += 1;
+
+    if (this.cache.size > this.maxEntries) {
+      const oldestKey = this.cache.keys().next().value;
+      if (oldestKey !== undefined) {
+        this.cache.delete(oldestKey);
+      }
+    }
+
+    return pages;
+  }
+
+  getStats(): PaginationCacheStats {
+    return {
+      hits: this.hitsCount,
+      misses: this.missesCount,
+      size: this.cache.size,
+    };
+  }
+
+  clear(): void {
+    this.cache.clear();
+    this.hitsCount = 0;
+    this.missesCount = 0;
+  }
 }
 
 export function calculateBookPercent(

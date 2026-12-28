@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -7,16 +8,21 @@ import {
   type CSSProperties,
 } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Bookmark,
+  BookMarked,
   BookOpen,
   Check,
   ChevronLeft,
   ChevronRight,
+  CornerUpRight,
   Download,
   List,
+  Loader2,
   Lock,
+  RotateCcw,
   Search,
   Settings,
   ShoppingBag,
@@ -25,21 +31,31 @@ import {
   X,
 } from 'lucide-react';
 import type { Product, Speaker } from '../../data/catalog';
-import { getBookManuscript } from '../../data/books';
+import { getCachedBookManuscript, loadBookManuscript } from '../../data/books';
 import { formatToman, toPersianDigits } from '../../utils/catalog';
 import {
+  ChapterPaginationCache,
   HIGHLIGHT_COLORS,
   MEASURE_WIDTH_PX,
+  buildNoteBacklinkIndex,
+  buildNoteIndex,
   calculateBookPercent,
+  extractReadingAnchorFromPage,
+  formatChapterBadgeFa,
+  formatNoteMarkerLabel,
   getFontCssFamily,
-  paginateChapterBlocks,
+  resolveAnchorPageIndex,
   resolveReaderTheme,
+  splitMixedDirectionRuns,
   type BookContentBlock,
+  type BookManuscript,
   type BookProgressRecord,
   type HighlightColorId,
+  type PagedChapterSlice,
   type ReaderBookmark,
   type ReaderHighlight,
   type ReaderPreferences,
+  type ReadingAnchor,
 } from '../../utils/reader';
 import { AnnotatedProseBlock } from './AnnotatedProseBlock';
 import { ReaderAppearancePanel } from './ReaderAppearancePanel';
@@ -51,6 +67,22 @@ interface PendingAnnotation {
   startOffset: number;
   endOffset: number;
   quoteFa: string;
+}
+
+interface ActiveNotePopoverState {
+  noteId: string;
+  originChapterId: string;
+  originBlockId: string;
+  originPageIndex: number;
+  originScrollRatio: number;
+}
+
+interface NoteReturnOriginState {
+  chapterId: string;
+  blockId: string;
+  pageIndex: number;
+  scrollRatio: number;
+  noteLabelFa: string;
 }
 
 interface BookReaderModalProps {
@@ -76,6 +108,9 @@ interface BookReaderModalProps {
 }
 
 const SWATCH_ORDER: HighlightColorId[] = ['gold', 'sage', 'sky', 'rose'];
+const EMPTY_PAGES: PagedChapterSlice[] = [];
+const LAYOUT_DEBOUNCE_MS = 120;
+const SCROLL_PERSIST_THROTTLE_MS = 300;
 
 export function BookReaderModal({
   book,
@@ -95,7 +130,16 @@ export function BookReaderModal({
   onUnlockCheckout,
   onClose,
 }: BookReaderModalProps) {
-  const manuscript = book ? getBookManuscript(book.id) : undefined;
+  const [loadedManuscript, setLoadedManuscript] = useState<BookManuscript | undefined>(() =>
+    book ? getCachedBookManuscript(book.id) : undefined
+  );
+  const [loadState, setLoadState] = useState<'idle' | 'loading' | 'ready' | 'error'>(() =>
+    !book ? 'idle' : getCachedBookManuscript(book.id) ? 'ready' : 'loading'
+  );
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  const manuscript = book && loadedManuscript?.bookId === book.id ? loadedManuscript : undefined;
   const chapters = manuscript?.chapters ?? [];
 
   const [activeChapterId, setActiveChapterId] = useState<string>('');
@@ -111,6 +155,9 @@ export function BookReaderModal({
   const [pendingNote, setPendingNote] = useState('');
   const [activeHighlight, setActiveHighlight] = useState<ReaderHighlight | null>(null);
   const [activeHighlightNoteDraft, setActiveHighlightNoteDraft] = useState('');
+  const [activeNotePopover, setActiveNotePopover] = useState<ActiveNotePopoverState | null>(null);
+  const [noteReturnOrigin, setNoteReturnOrigin] = useState<NoteReturnOriginState | null>(null);
+  const [focusedEndnoteId, setFocusedEndnoteId] = useState<string | null>(null);
   const [readerToast, setReaderToast] = useState<string | null>(null);
   const [viewport, setViewport] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
@@ -118,11 +165,70 @@ export function BookReaderModal({
   }));
   const [stageSize, setStageSize] = useState<{ width: number; height: number } | null>(null);
   const [fontsLoadedTick, setFontsLoadedTick] = useState(0);
+  const [debouncedLayout, setDebouncedLayout] = useState(() => ({
+    viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    viewportHeight: typeof window !== 'undefined' ? window.innerHeight : 820,
+    stageWidth: undefined as number | undefined,
+    stageHeight: undefined as number | undefined,
+    fontSizePx: prefs.fontSizePx,
+  }));
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const lastOpenedBookRef = useRef<string | null>(null);
   const pendingScrollRestoreRef = useRef<number | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const paginationCacheRef = useRef<ChapterPaginationCache>(new ChapterPaginationCache(32));
+  const readingAnchorRef = useRef<ReadingAnchor | null>(null);
+  const prevPaginationRef = useRef<{ chapterId: string; pages: PagedChapterSlice[] } | null>(null);
+  const pendingJumpToLastPageRef = useRef<boolean>(false);
+  const pendingJumpBlockIdRef = useRef<string | null>(null);
+  const prevLayoutModeRef = useRef(prefs.layoutMode);
+  const scrollPersistTimerRef = useRef<number | null>(null);
+  const pendingScrollProgressRef = useRef<{
+    chapId: string;
+    chapIdx: number;
+    ratio: number;
+    pageIdx: number;
+  } | null>(null);
+
+  // Load manuscript on demand when a book opens (uses in-memory cache + deduplication)
+  useEffect(() => {
+    if (!book) {
+      setLoadedManuscript(undefined);
+      setLoadState('idle');
+      setLoadError(null);
+      return;
+    }
+
+    const cached = getCachedBookManuscript(book.id);
+    if (cached) {
+      setLoadedManuscript(cached);
+      setLoadState('ready');
+      setLoadError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadedManuscript(undefined);
+    setLoadState('loading');
+    setLoadError(null);
+
+    loadBookManuscript(book.id)
+      .then((loaded) => {
+        if (cancelled) return;
+        setLoadedManuscript(loaded);
+        setLoadState('ready');
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setLoadError(err instanceof Error ? err.message : 'خطا در بارگذاری متن کتاب');
+        setLoadState('error');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [book, reloadNonce]);
 
   // Sync viewport & live reading stage dimensions for pixel-accurate pagination
   useEffect(() => {
@@ -144,8 +250,9 @@ export function BookReaderModal({
     };
   }, []);
 
+  const hasManuscript = Boolean(manuscript);
   useEffect(() => {
-    if (!book) return;
+    if (!book || !hasManuscript) return;
     const el = scrollAreaRef.current;
     if (!el) return;
 
@@ -153,7 +260,9 @@ export function BookReaderModal({
       const w = Math.round(el.clientWidth);
       const h = Math.round(el.clientHeight);
       if (w > 0 && h > 0) {
-        setStageSize((prev) => (prev && prev.width === w && prev.height === h ? prev : { width: w, height: h }));
+        setStageSize((prev) =>
+          prev && prev.width === w && prev.height === h ? prev : { width: w, height: h }
+        );
       }
     };
 
@@ -162,7 +271,58 @@ export function BookReaderModal({
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [book]);
+  }, [book, hasManuscript]);
+
+  // Debounce expensive layout recalculation triggers (resize & font-size slider/buttons)
+  useEffect(() => {
+    const nextStageW = stageSize?.width;
+    const nextStageH = stageSize?.height;
+
+    if (
+      debouncedLayout.viewportWidth === viewport.width &&
+      debouncedLayout.viewportHeight === viewport.height &&
+      debouncedLayout.stageWidth === nextStageW &&
+      debouncedLayout.stageHeight === nextStageH &&
+      debouncedLayout.fontSizePx === prefs.fontSizePx
+    ) {
+      return;
+    }
+
+    // Apply initial stage measurement immediately so first paged render has zero flicker
+    if (debouncedLayout.stageWidth === undefined && nextStageW !== undefined) {
+      setDebouncedLayout({
+        viewportWidth: viewport.width,
+        viewportHeight: viewport.height,
+        stageWidth: nextStageW,
+        stageHeight: nextStageH,
+        fontSizePx: prefs.fontSizePx,
+      });
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setDebouncedLayout({
+        viewportWidth: viewport.width,
+        viewportHeight: viewport.height,
+        stageWidth: nextStageW,
+        stageHeight: nextStageH,
+        fontSizePx: prefs.fontSizePx,
+      });
+    }, LAYOUT_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    debouncedLayout.fontSizePx,
+    debouncedLayout.stageHeight,
+    debouncedLayout.stageWidth,
+    debouncedLayout.viewportHeight,
+    debouncedLayout.viewportWidth,
+    prefs.fontSizePx,
+    stageSize?.height,
+    stageSize?.width,
+    viewport.height,
+    viewport.width,
+  ]);
 
   // Initialize chapter & saved position whenever a book opens
   useEffect(() => {
@@ -181,10 +341,17 @@ export function BookReaderModal({
     setPageIndex(progress?.pageIndex ?? 0);
     setScrollRatio(progress?.scrollRatio ?? 0);
     pendingScrollRestoreRef.current = progress?.scrollRatio ?? 0;
+    readingAnchorRef.current = null;
+    prevPaginationRef.current = null;
+    pendingJumpToLastPageRef.current = false;
+    pendingJumpBlockIdRef.current = null;
     setAppearanceOpen(false);
     setStudyDrawerOpen(false);
     setPendingAnnotation(null);
     setActiveHighlight(null);
+    setActiveNotePopover(null);
+    setNoteReturnOrigin(null);
+    setFocusedEndnoteId(null);
     setSearchQuery('');
   }, [book, manuscript, progress]);
 
@@ -207,87 +374,73 @@ export function BookReaderModal({
   const activeChapter = chapters[activeChapterIdx];
   const isChapterLocked = Boolean(activeChapter && !unlocked && !activeChapter.isSample);
 
-  const allChapterPages = useMemo(() => {
-    // Reference fontsLoadedTick so pagination re-measures once webfonts finish loading
-    void fontsLoadedTick;
-    return chapters.map((ch) => {
-      if (!unlocked && !ch.isSample) return [];
-      return paginateChapterBlocks(ch.blocks, {
-        viewportWidth: viewport.width,
-        viewportHeight: viewport.height,
-        stageWidth: stageSize?.width,
-        stageHeight: stageSize?.height,
-        fontSizePx: prefs.fontSizePx,
+  const bookNotes = useMemo(() => manuscript?.notes ?? [], [manuscript?.notes]);
+  const notesById = useMemo(() => buildNoteIndex(bookNotes), [bookNotes]);
+  const noteBacklinks = useMemo(() => buildNoteBacklinkIndex(chapters), [chapters]);
+  const actualSampleCount = useMemo(
+    () => chapters.filter((c) => c.isSample).length,
+    [chapters]
+  );
+
+  // Active-chapter-only pagination with LRU cache; completely skipped in scroll mode
+  const chapterPages = useMemo(() => {
+    if (prefs.layoutMode !== 'paged' || !activeChapter || isChapterLocked) {
+      return EMPTY_PAGES;
+    }
+    return paginationCacheRef.current.getOrPaginate(
+      activeChapter,
+      {
+        viewportWidth: debouncedLayout.viewportWidth,
+        viewportHeight: debouncedLayout.viewportHeight,
+        stageWidth: debouncedLayout.stageWidth,
+        stageHeight: debouncedLayout.stageHeight,
+        fontSizePx: debouncedLayout.fontSizePx,
         lineHeight: prefs.lineHeight,
         measurePx,
         fontCss,
-      });
-    });
+      },
+      fontsLoadedTick,
+      undefined,
+      {
+        bookId: manuscript?.bookId,
+        revision: manuscript?.revision,
+      }
+    );
   }, [
-    chapters,
-    unlocked,
-    viewport.width,
-    viewport.height,
-    stageSize?.width,
-    stageSize?.height,
-    prefs.fontSizePx,
+    prefs.layoutMode,
+    activeChapter,
+    isChapterLocked,
+    manuscript?.bookId,
+    manuscript?.revision,
+    debouncedLayout.viewportWidth,
+    debouncedLayout.viewportHeight,
+    debouncedLayout.stageWidth,
+    debouncedLayout.stageHeight,
+    debouncedLayout.fontSizePx,
     prefs.lineHeight,
     measurePx,
     fontCss,
     fontsLoadedTick,
   ]);
 
-  const chapterPages = allChapterPages[activeChapterIdx] ?? [];
+  const totalChapterPages = Math.max(1, chapterPages.length);
 
-  const { currentGlobalPage, totalBookPages } = useMemo(() => {
-    let total = 0;
-    let beforeActive = 0;
-    allChapterPages.forEach((pages, idx) => {
-      const count = Math.max(1, pages.length);
-      if (idx < activeChapterIdx) beforeActive += count;
-      total += count;
-    });
-    const clampedIdx = Math.min(Math.max(0, pageIndex), Math.max(0, chapterPages.length - 1));
-    return {
-      currentGlobalPage: Math.min(total, beforeActive + clampedIdx + 1),
-      totalBookPages: Math.max(1, total),
-    };
-  }, [allChapterPages, activeChapterIdx, chapterPages.length, pageIndex]);
-
-  // Keep pageIndex clamped when font size / layout changes dynamically
-  const clampedPageIndex = Math.min(
-    Math.max(0, pageIndex),
-    Math.max(0, chapterPages.length - 1)
-  );
-
-  useEffect(() => {
-    if (pageIndex !== clampedPageIndex) {
-      setPageIndex(clampedPageIndex);
-    }
-  }, [pageIndex, clampedPageIndex]);
-
-  // Restore scroll offset when opening a book in continuous scroll mode
-  useEffect(() => {
-    if (!book || prefs.layoutMode !== 'scroll' || pendingScrollRestoreRef.current === null) return;
-    const ratio = pendingScrollRestoreRef.current;
-    pendingScrollRestoreRef.current = null;
-    const raf = window.requestAnimationFrame(() => {
-      const el = scrollAreaRef.current;
-      if (!el) return;
-      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
-      el.scrollTop = Math.round(maxScroll * ratio);
-    });
-    return () => window.cancelAnimationFrame(raf);
-  }, [book, activeChapterId, prefs.layoutMode]);
+  // Keep pageIndex clamped to the active chapter's paginated slices
+  const clampedPageIndex = Math.min(Math.max(0, pageIndex), Math.max(0, chapterPages.length - 1));
 
   // Persist reading progress cleanly
   const persistProgress = useCallback(
-    (chapId: string, chapIdx: number, nextScrollRatio: number, nextPageIndex: number) => {
+    (
+      chapId: string,
+      chapIdx: number,
+      nextScrollRatio: number,
+      nextPageIndex: number,
+      chapterPageCount?: number
+    ) => {
       if (!book || chapters.length === 0) return;
+      const denom = Math.max(1, chapterPageCount ?? chapterPages.length);
       const ratioInChapter =
-        prefs.layoutMode === 'paged'
-          ? (nextPageIndex + 1) / Math.max(1, chapterPages.length)
-          : nextScrollRatio;
+        prefs.layoutMode === 'paged' ? (nextPageIndex + 1) / denom : nextScrollRatio;
       onSaveProgress({
         bookId: book.id,
         chapterId: chapId,
@@ -300,21 +453,164 @@ export function BookReaderModal({
     [book, chapters.length, chapterPages.length, onSaveProgress, prefs.layoutMode]
   );
 
+  const flushPendingScrollProgress = useCallback(() => {
+    if (scrollPersistTimerRef.current !== null) {
+      window.clearTimeout(scrollPersistTimerRef.current);
+      scrollPersistTimerRef.current = null;
+    }
+    const pending = pendingScrollProgressRef.current;
+    if (pending) {
+      pendingScrollProgressRef.current = null;
+      persistProgress(pending.chapId, pending.chapIdx, pending.ratio, pending.pageIdx);
+    }
+  }, [persistProgress]);
+
+  const flushPendingScrollRef = useRef(flushPendingScrollProgress);
+  flushPendingScrollRef.current = flushPendingScrollProgress;
+
+  useEffect(() => {
+    return () => {
+      flushPendingScrollRef.current();
+    };
+  }, [book?.id]);
+
+  // Preserve reading position when switching between scroll and paged modes
+  useEffect(() => {
+    const prevMode = prevLayoutModeRef.current;
+    prevLayoutModeRef.current = prefs.layoutMode;
+    if (!activeChapter || prevMode === prefs.layoutMode) return;
+
+    if (prevMode === 'scroll' && prefs.layoutMode === 'paged') {
+      const approxIdx = Math.min(
+        Math.max(0, activeChapter.blocks.length - 1),
+        Math.floor(scrollRatio * activeChapter.blocks.length)
+      );
+      const anchorBlock = activeChapter.blocks[approxIdx];
+      if (anchorBlock) {
+        readingAnchorRef.current = {
+          chapterId: activeChapter.id,
+          blockId: anchorBlock.id,
+          offset: 0,
+          fallbackRatio: scrollRatio,
+        };
+      }
+      prevPaginationRef.current = { chapterId: activeChapter.id, pages: EMPTY_PAGES };
+    } else if (prevMode === 'paged' && prefs.layoutMode === 'scroll') {
+      pendingScrollRestoreRef.current = scrollRatio;
+    }
+  }, [activeChapter, prefs.layoutMode, scrollRatio]);
+
+  // Synchronize pageIndex on pending cross-chapter jumps or same-chapter re-pagination
+  useEffect(() => {
+    if (prefs.layoutMode !== 'paged' || !activeChapter || chapterPages.length === 0) {
+      return;
+    }
+
+    if (pendingJumpToLastPageRef.current) {
+      pendingJumpToLastPageRef.current = false;
+      const lastIdx = Math.max(0, chapterPages.length - 1);
+      setPageIndex(lastIdx);
+      setScrollRatio(1);
+      readingAnchorRef.current = extractReadingAnchorFromPage(
+        activeChapter.id,
+        chapterPages,
+        lastIdx
+      );
+      prevPaginationRef.current = { chapterId: activeChapter.id, pages: chapterPages };
+      persistProgress(activeChapter.id, activeChapterIdx, 1, lastIdx, chapterPages.length);
+      return;
+    }
+
+    if (pendingJumpBlockIdRef.current) {
+      const targetBlockId = pendingJumpBlockIdRef.current;
+      pendingJumpBlockIdRef.current = null;
+      const foundPage = chapterPages.findIndex((p) =>
+        p.blocks.some((b) => b.id === targetBlockId)
+      );
+      const targetIdx = foundPage >= 0 ? foundPage : 0;
+      const nextRatio = targetIdx / Math.max(1, chapterPages.length - 1);
+      setPageIndex(targetIdx);
+      setScrollRatio(nextRatio);
+      readingAnchorRef.current = extractReadingAnchorFromPage(
+        activeChapter.id,
+        chapterPages,
+        targetIdx
+      );
+      prevPaginationRef.current = { chapterId: activeChapter.id, pages: chapterPages };
+      persistProgress(
+        activeChapter.id,
+        activeChapterIdx,
+        nextRatio,
+        targetIdx,
+        chapterPages.length
+      );
+      return;
+    }
+
+    const prev = prevPaginationRef.current;
+    if (prev && prev.chapterId === activeChapter.id && prev.pages !== chapterPages) {
+      const resolvedIdx = resolveAnchorPageIndex(chapterPages, readingAnchorRef.current);
+      if (resolvedIdx !== pageIndex) {
+        setPageIndex(resolvedIdx);
+      }
+      readingAnchorRef.current = extractReadingAnchorFromPage(
+        activeChapter.id,
+        chapterPages,
+        resolvedIdx
+      );
+      prevPaginationRef.current = { chapterId: activeChapter.id, pages: chapterPages };
+      return;
+    }
+
+    const bounded = Math.min(Math.max(0, pageIndex), chapterPages.length - 1);
+    if (bounded !== pageIndex) {
+      setPageIndex(bounded);
+    }
+    readingAnchorRef.current = extractReadingAnchorFromPage(
+      activeChapter.id,
+      chapterPages,
+      bounded
+    );
+    prevPaginationRef.current = { chapterId: activeChapter.id, pages: chapterPages };
+  }, [activeChapter, activeChapterIdx, chapterPages, pageIndex, persistProgress, prefs.layoutMode]);
+
+  // Restore scroll offset when opening a book in continuous scroll mode
+  useEffect(() => {
+    if (!book || !hasManuscript || prefs.layoutMode !== 'scroll' || pendingScrollRestoreRef.current === null) {
+      return;
+    }
+    const ratio = pendingScrollRestoreRef.current;
+    pendingScrollRestoreRef.current = null;
+    const raf = window.requestAnimationFrame(() => {
+      const el = scrollAreaRef.current;
+      if (!el) return;
+      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+      el.scrollTop = Math.round(maxScroll * ratio);
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [book, hasManuscript, activeChapterId, prefs.layoutMode]);
+
   const navigateToChapter = useCallback(
-    (nextChapterId: string, targetPageIndex = 0) => {
+    (nextChapterId: string, targetPageIndex = 0, options?: { deferPersist?: boolean }) => {
       const idx = chapters.findIndex((c) => c.id === nextChapterId);
       if (idx < 0) return;
+      flushPendingScrollProgress();
       setActiveChapterId(nextChapterId);
       setPageIndex(targetPageIndex);
       setScrollRatio(0);
+      readingAnchorRef.current = null;
+      prevPaginationRef.current = null;
       setPendingAnnotation(null);
       setActiveHighlight(null);
+      setActiveNotePopover(null);
       if (scrollAreaRef.current) {
         scrollAreaRef.current.scrollTop = 0;
       }
-      persistProgress(nextChapterId, idx, 0, targetPageIndex);
+      if (!options?.deferPersist) {
+        persistProgress(nextChapterId, idx, 0, targetPageIndex);
+      }
     },
-    [chapters, persistProgress]
+    [chapters, flushPendingScrollProgress, persistProgress]
   );
 
   const handleNextPageOrChapter = useCallback(() => {
@@ -324,6 +620,11 @@ export function BookReaderModal({
       setPageIndex(nextIdx);
       const nextRatio = nextIdx / Math.max(1, chapterPages.length - 1);
       setScrollRatio(nextRatio);
+      readingAnchorRef.current = extractReadingAnchorFromPage(
+        activeChapter.id,
+        chapterPages,
+        nextIdx
+      );
       persistProgress(activeChapter.id, activeChapterIdx, nextRatio, nextIdx);
     } else if (activeChapterIdx < chapters.length - 1) {
       navigateToChapter(chapters[activeChapterIdx + 1].id, 0);
@@ -331,7 +632,7 @@ export function BookReaderModal({
   }, [
     activeChapter,
     activeChapterIdx,
-    chapterPages.length,
+    chapterPages,
     chapters,
     clampedPageIndex,
     navigateToChapter,
@@ -345,38 +646,41 @@ export function BookReaderModal({
       setPageIndex(prevIdx);
       const prevRatio = prevIdx / Math.max(1, chapterPages.length - 1);
       setScrollRatio(prevRatio);
+      readingAnchorRef.current = extractReadingAnchorFromPage(
+        activeChapter.id,
+        chapterPages,
+        prevIdx
+      );
       persistProgress(activeChapter.id, activeChapterIdx, prevRatio, prevIdx);
     } else if (activeChapterIdx > 0) {
-      const prevChapPages = allChapterPages[activeChapterIdx - 1] ?? [];
-      const lastPageOfPrev = Math.max(0, prevChapPages.length - 1);
-      navigateToChapter(chapters[activeChapterIdx - 1].id, lastPageOfPrev);
+      pendingJumpToLastPageRef.current = true;
+      navigateToChapter(chapters[activeChapterIdx - 1].id, 0, { deferPersist: true });
     }
   }, [
     activeChapter,
     activeChapterIdx,
-    allChapterPages,
-    chapterPages.length,
+    chapterPages,
     chapters,
     clampedPageIndex,
     navigateToChapter,
     persistProgress,
   ]);
 
-  const handleJumpToGlobalPage = useCallback(
-    (targetGlobalPage: number) => {
-      const clampedTarget = Math.max(1, Math.min(totalBookPages, targetGlobalPage));
-      let acc = 0;
-      for (let i = 0; i < chapters.length; i++) {
-        const count = Math.max(1, (allChapterPages[i] ?? []).length);
-        if (clampedTarget <= acc + count) {
-          const targetLocalPage = clampedTarget - acc - 1;
-          navigateToChapter(chapters[i].id, Math.max(0, targetLocalPage));
-          return;
-        }
-        acc += count;
-      }
+  const handleJumpToChapterPage = useCallback(
+    (targetPageOneBased: number) => {
+      if (!activeChapter || chapterPages.length === 0) return;
+      const targetIdx = Math.max(0, Math.min(chapterPages.length - 1, targetPageOneBased - 1));
+      setPageIndex(targetIdx);
+      const nextRatio = targetIdx / Math.max(1, chapterPages.length - 1);
+      setScrollRatio(nextRatio);
+      readingAnchorRef.current = extractReadingAnchorFromPage(
+        activeChapter.id,
+        chapterPages,
+        targetIdx
+      );
+      persistProgress(activeChapter.id, activeChapterIdx, nextRatio, targetIdx);
     },
-    [allChapterPages, chapters, navigateToChapter, totalBookPages]
+    [activeChapter, activeChapterIdx, chapterPages, persistProgress]
   );
 
   // Keyboard shortcuts: Escape closes popovers/reader; RTL Left = Next page, Right = Prev page in Paged Mode
@@ -388,7 +692,8 @@ export function BookReaderModal({
 
       if (e.key === 'Escape') {
         e.stopPropagation();
-        if (pendingAnnotation) setPendingAnnotation(null);
+        if (activeNotePopover) setActiveNotePopover(null);
+        else if (pendingAnnotation) setPendingAnnotation(null);
         else if (activeHighlight) setActiveHighlight(null);
         else if (appearanceOpen) setAppearanceOpen(false);
         else if (studyDrawerOpen) setStudyDrawerOpen(false);
@@ -396,7 +701,14 @@ export function BookReaderModal({
         return;
       }
 
-      if (isTyping || appearanceOpen || studyDrawerOpen || prefs.layoutMode !== 'paged' || isChapterLocked) {
+      if (
+        isTyping ||
+        activeNotePopover ||
+        appearanceOpen ||
+        studyDrawerOpen ||
+        prefs.layoutMode !== 'paged' ||
+        isChapterLocked
+      ) {
         return;
       }
       if (e.key === 'ArrowLeft') {
@@ -411,6 +723,7 @@ export function BookReaderModal({
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [
     book,
+    activeNotePopover,
     pendingAnnotation,
     activeHighlight,
     appearanceOpen,
@@ -422,7 +735,7 @@ export function BookReaderModal({
     onClose,
   ]);
 
-  // Continuous scroll listener
+  // Continuous scroll listener with throttled localStorage progress writes
   const handleScroll = useCallback(() => {
     if (!activeChapter || prefs.layoutMode !== 'scroll' || isChapterLocked) return;
     const el = scrollAreaRef.current;
@@ -430,8 +743,30 @@ export function BookReaderModal({
     const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
     const ratio = Math.max(0, Math.min(1, el.scrollTop / maxScroll));
     setScrollRatio(ratio);
-    persistProgress(activeChapter.id, activeChapterIdx, ratio, clampedPageIndex);
-  }, [activeChapter, activeChapterIdx, clampedPageIndex, isChapterLocked, persistProgress, prefs.layoutMode]);
+    pendingScrollProgressRef.current = {
+      chapId: activeChapter.id,
+      chapIdx: activeChapterIdx,
+      ratio,
+      pageIdx: clampedPageIndex,
+    };
+    if (scrollPersistTimerRef.current === null) {
+      scrollPersistTimerRef.current = window.setTimeout(() => {
+        scrollPersistTimerRef.current = null;
+        const pending = pendingScrollProgressRef.current;
+        if (pending) {
+          pendingScrollProgressRef.current = null;
+          persistProgress(pending.chapId, pending.chapIdx, pending.ratio, pending.pageIdx);
+        }
+      }, SCROLL_PERSIST_THROTTLE_MS);
+    }
+  }, [
+    activeChapter,
+    activeChapterIdx,
+    clampedPageIndex,
+    isChapterLocked,
+    persistProgress,
+    prefs.layoutMode,
+  ]);
 
   // Jump to exact block from TOC, Search, Bookmark, or Highlight
   const handleJumpToPassage = useCallback(
@@ -443,18 +778,13 @@ export function BookReaderModal({
       }
 
       if (prefs.layoutMode === 'paged') {
-        const targetPages = paginateChapterBlocks(targetChapter.blocks, {
-          viewportWidth: viewport.width,
-          viewportHeight: viewport.height,
-          stageWidth: stageSize?.width,
-          stageHeight: stageSize?.height,
-          fontSizePx: prefs.fontSizePx,
-          lineHeight: prefs.lineHeight,
-          measurePx,
-          fontCss,
-        });
-        const foundPage = targetPages.findIndex((p) => p.blocks.some((b) => b.id === blockId));
-        navigateToChapter(chapterId, foundPage >= 0 ? foundPage : 0);
+        if (chapterId === activeChapter?.id && chapterPages.length > 0) {
+          const foundPage = chapterPages.findIndex((p) => p.blocks.some((b) => b.id === blockId));
+          handleJumpToChapterPage(foundPage >= 0 ? foundPage + 1 : 1);
+        } else {
+          pendingJumpBlockIdRef.current = blockId;
+          navigateToChapter(chapterId, 0, { deferPersist: true });
+        }
       } else {
         setActiveChapterId(chapterId);
         window.requestAnimationFrame(() => {
@@ -470,20 +800,116 @@ export function BookReaderModal({
         setFlashedBlockId((curr) => (curr === blockId ? null : curr));
       }, 1700);
     },
-    [
-      chapters,
-      fontCss,
-      measurePx,
-      navigateToChapter,
-      prefs.fontSizePx,
-      prefs.layoutMode,
-      prefs.lineHeight,
-      stageSize?.height,
-      stageSize?.width,
-      viewport.height,
-      viewport.width,
-    ]
+    [activeChapter?.id, chapterPages, chapters, handleJumpToChapterPage, navigateToChapter, prefs.layoutMode]
   );
+
+  // Open accessible footnote popover and capture exact reading position for return navigation
+  const handleSelectNoteRef = useCallback(
+    (noteId: string, originBlockId: string) => {
+      if (!activeChapter || !notesById.has(noteId)) return;
+      const el = scrollAreaRef.current;
+      const liveScrollRatio =
+        prefs.layoutMode === 'scroll' && el
+          ? Math.max(0, Math.min(1, el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)))
+          : scrollRatio;
+      setPendingAnnotation(null);
+      setActiveHighlight(null);
+      setActiveNotePopover({
+        noteId,
+        originChapterId: activeChapter.id,
+        originBlockId,
+        originPageIndex: clampedPageIndex,
+        originScrollRatio: liveScrollRatio,
+      });
+    },
+    [activeChapter, clampedPageIndex, notesById, prefs.layoutMode, scrollRatio]
+  );
+
+  // Jump from footnote popover to full endnotes (dedicated endnotes chapter if present, else Study Drawer endnotes tab)
+  const handleOpenFullEndnote = useCallback(() => {
+    if (!activeNotePopover) return;
+    const note = notesById.get(activeNotePopover.noteId);
+    if (!note) return;
+
+    const noteLabelFa = formatNoteMarkerLabel(note);
+    const savedOrigin: NoteReturnOriginState = {
+      chapterId: activeNotePopover.originChapterId,
+      blockId: activeNotePopover.originBlockId,
+      pageIndex: activeNotePopover.originPageIndex,
+      scrollRatio: activeNotePopover.originScrollRatio,
+      noteLabelFa,
+    };
+
+    setNoteReturnOrigin(savedOrigin);
+    setFocusedEndnoteId(note.id);
+    setActiveNotePopover(null);
+
+    if (note.chapterId) {
+      const targetChap = chapters.find((c) => c.id === note.chapterId);
+      if (targetChap && (unlocked || targetChap.isSample)) {
+        const targetBlockId = note.blockId ?? targetChap.blocks[0]?.id;
+        if (targetBlockId) {
+          handleJumpToPassage(targetChap.id, targetBlockId);
+        } else {
+          navigateToChapter(targetChap.id, 0);
+        }
+        return;
+      }
+    }
+
+    setAppearanceOpen(false);
+    setStudyInitialTab('endnotes');
+    setStudyDrawerOpen(true);
+  }, [activeNotePopover, chapters, handleJumpToPassage, navigateToChapter, notesById, unlocked]);
+
+  // Restore reader to the exact sentence/page/scroll offset captured before visiting endnotes
+  const handleReturnToNoteOrigin = useCallback(() => {
+    if (!noteReturnOrigin) return;
+    const origin = noteReturnOrigin;
+    setNoteReturnOrigin(null);
+    setFocusedEndnoteId(null);
+
+    if (prefs.layoutMode === 'paged') {
+      if (origin.chapterId === activeChapter?.id && chapterPages.length > 0) {
+        const foundPage = chapterPages.findIndex((p) =>
+          p.blocks.some((b) => b.id === origin.blockId)
+        );
+        const targetOneBased =
+          foundPage >= 0 ? foundPage + 1 : Math.min(chapterPages.length, origin.pageIndex + 1);
+        handleJumpToChapterPage(targetOneBased);
+      } else {
+        pendingJumpBlockIdRef.current = origin.blockId;
+        navigateToChapter(origin.chapterId, origin.pageIndex, { deferPersist: true });
+      }
+    } else {
+      pendingScrollRestoreRef.current = origin.scrollRatio;
+      setActiveChapterId(origin.chapterId);
+      window.requestAnimationFrame(() => {
+        const blockEl = document.getElementById(`reader-block-${origin.blockId}`);
+        if (blockEl) {
+          blockEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else if (scrollAreaRef.current) {
+          const maxScroll = Math.max(
+            0,
+            scrollAreaRef.current.scrollHeight - scrollAreaRef.current.clientHeight
+          );
+          scrollAreaRef.current.scrollTop = Math.round(maxScroll * origin.scrollRatio);
+        }
+      });
+    }
+
+    setFlashedBlockId(origin.blockId);
+    window.setTimeout(() => {
+      setFlashedBlockId((curr) => (curr === origin.blockId ? null : curr));
+    }, 1700);
+  }, [
+    activeChapter?.id,
+    chapterPages,
+    handleJumpToChapterPage,
+    navigateToChapter,
+    noteReturnOrigin,
+    prefs.layoutMode,
+  ]);
 
   // Detect native text selection inside a single prose block
   const handleTextSelectionCapture = useCallback(() => {
@@ -606,7 +1032,115 @@ export function BookReaderModal({
     }
   };
 
-  if (!book || !manuscript || !activeChapter) return null;
+  if (!book) return null;
+
+  const scopedVars: CSSProperties = {
+    ['--r-bg' as string]: theme.bg,
+    ['--r-ink' as string]: theme.ink,
+    ['--r-accent' as string]: theme.accent,
+    ['--r-accent-soft' as string]: theme.accentSoft,
+    ['--r-font' as string]: fontCss,
+    ['--r-size' as string]: `${prefs.fontSizePx}px`,
+    ['--r-lh' as string]: String(prefs.lineHeight),
+    ['--r-align' as string]: prefs.textAlign,
+    ['--r-brightness' as string]: String(prefs.brightness),
+  };
+
+  if (!manuscript || !activeChapter) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`کتابخوان آنلاین — ${book.titleFa}`}
+        style={scopedVars}
+        className="reader-stage fixed inset-0 z-50 flex flex-col overflow-hidden"
+      >
+        <header
+          className="relative z-20 flex h-14 shrink-0 items-center justify-between border-b px-4 md:px-6"
+          style={{
+            backgroundColor: theme.surface,
+            borderColor: theme.border,
+            color: theme.ink,
+          }}
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="خروج از کتابخوان"
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-bold whitespace-nowrap transition-opacity hover:opacity-80"
+            style={{ borderColor: theme.border, color: theme.ink }}
+          >
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>بازگشت</span>
+          </button>
+          <p className="truncate px-3 text-sm font-black">{book.titleFa}</p>
+          <span className="w-16 shrink-0" aria-hidden="true" />
+        </header>
+
+        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+          {loadState === 'error' ? (
+            <div
+              className="w-full max-w-md rounded-2xl border p-6 md:p-8"
+              style={{
+                borderColor: theme.border,
+                backgroundColor: theme.surface,
+              }}
+            >
+              <div
+                className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border"
+                style={{ borderColor: theme.border, color: theme.accent }}
+              >
+                <AlertCircle className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h2 className="mt-4 text-lg font-black" style={{ color: theme.ink }}>
+                خطا در بارگذاری متن کتاب
+              </h2>
+              <p className="mt-2 text-xs leading-6" style={{ color: theme.muted }}>
+                متن «{book.titleFa}» در حال حاضر بارگذاری نشد. اتصال اینترنت را بررسی کن و دوباره
+                تلاش کن.
+              </p>
+              {loadError && (
+                <p className="sr-only">{loadError}</p>
+              )}
+              <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => setReloadNonce((n) => n + 1)}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full px-5 text-xs font-black transition-opacity hover:opacity-90 sm:w-auto"
+                  style={{ backgroundColor: theme.accent, color: theme.accentInk }}
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  <span>تلاش مجدد</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border px-5 text-xs font-bold transition-opacity hover:opacity-80 sm:w-auto"
+                  style={{ borderColor: theme.border, color: theme.ink }}
+                >
+                  بازگشت به کاتالوگ
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-3" role="status" aria-live="polite">
+              <Loader2
+                className="h-7 w-7 animate-spin"
+                style={{ color: theme.accent }}
+                aria-hidden="true"
+              />
+              <p className="text-sm font-bold" style={{ color: theme.ink }}>
+                در حال بارگذاری متن کتاب…
+              </p>
+              <p className="text-xs" style={{ color: theme.muted }}>
+                {book.titleFa}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const currentHighlightsByBlock = new Map<string, ReaderHighlight[]>();
   for (const hl of highlights) {
@@ -634,18 +1168,6 @@ export function BookReaderModal({
     prefs.layoutMode === 'paged' ? (activePageSlice?.blocks ?? []) : activeChapter.blocks;
   const showChapterHeader =
     prefs.layoutMode === 'scroll' || (activePageSlice?.showChapterHeader ?? true);
-
-  const scopedVars: CSSProperties = {
-    ['--r-bg' as string]: theme.bg,
-    ['--r-ink' as string]: theme.ink,
-    ['--r-accent' as string]: theme.accent,
-    ['--r-accent-soft' as string]: theme.accentSoft,
-    ['--r-font' as string]: fontCss,
-    ['--r-size' as string]: `${prefs.fontSizePx}px`,
-    ['--r-lh' as string]: String(prefs.lineHeight),
-    ['--r-align' as string]: prefs.textAlign,
-    ['--r-brightness' as string]: String(prefs.brightness),
-  };
 
   const studyCount = bookmarks.length + highlights.length;
 
@@ -743,30 +1265,22 @@ export function BookReaderModal({
             <p className="truncate text-sm font-black">{book.titleFa}</p>
             <p className="tabular-fa truncate text-[11px]" style={{ color: theme.muted }}>
               {(() => {
-                const numberedMatch = activeChapter.titleFa.match(/^فصل\s+([۰-۹0-9]+)/);
-                const explicitNumberedCount = chapters.filter((c) =>
-                  /^فصل\s+[۰-۹0-9]+/.test(c.titleFa)
-                ).length;
-                if (activeChapter.index === 0) return 'پیش‌گفتار';
-                if (/^مقدمه/.test(activeChapter.titleFa)) return 'مقدمه';
-                if (/^جمع‌بندی/.test(activeChapter.titleFa)) return 'جمع‌بندی';
-                if (numberedMatch) {
-                  return `فصل ${toPersianDigits(numberedMatch[1])} از ${toPersianDigits(
-                    explicitNumberedCount || chapters.length
-                  )}`;
+                const badge = formatChapterBadgeFa(activeChapter);
+                if (/^(فصل|قانون|بخش)\s/.test(badge)) {
+                  const numberedTotal = chapters.filter((c) => c.index > 0).length || chapters.length;
+                  return `${badge} از ${toPersianDigits(numberedTotal)}`;
                 }
-                return `فصل ${toPersianDigits(activeChapter.index)} از ${toPersianDigits(
-                  chapters.filter((c) => c.index > 0).length || chapters.length
-                )}`;
+                return badge;
               })()}{' '}
               · {unlocked ? 'نسخهٔ کامل' : activeChapter.isSample ? 'نمونه رایگان' : 'قفل‌شده'}
+              {book.publicationStatus === 'staging' ? ' · پیش‌نمایش داخلی' : ''}
             </p>
           </div>
         </div>
 
-        {/* Left Zone (RTL end): Optional PDF, Bookmark, Search, TOC/Study, Appearance */}
+        {/* Left Zone (RTL end): Optional PDF (gated on unlocked), Bookmark, Search, TOC/Study, Appearance */}
         <div className="flex shrink-0 items-center gap-1.5">
-          {manuscript.pdfUrl && (
+          {manuscript.pdfUrl && unlocked && (
             <a
               href={manuscript.pdfUrl}
               download={`${book.titleFa}.pdf`}
@@ -914,15 +1428,7 @@ export function BookReaderModal({
               style={{ borderColor: theme.border }}
             >
               <p className="tabular-fa hidden text-xs font-medium md:block" style={{ color: theme.muted }}>
-                {(() => {
-                  const numberedMatch = activeChapter.titleFa.match(/^فصل\s+([۰-۹0-9]+)/);
-                  if (activeChapter.index === 0) return 'پیش‌گفتار';
-                  if (/^مقدمه/.test(activeChapter.titleFa)) return 'مقدمه';
-                  if (/^جمع‌بندی/.test(activeChapter.titleFa)) return 'جمع‌بندی';
-                  if (numberedMatch) return `فصل ${toPersianDigits(numberedMatch[1])}`;
-                  return `فصل ${toPersianDigits(String(activeChapter.index).padStart(2, '0'))}`;
-                })()}{' '}
-                · {speaker?.nameFa ?? 'لول‌آپ فارسی'} · زمان مطالعه:{' '}
+                {formatChapterBadgeFa(activeChapter)} · {speaker?.nameFa ?? 'لول‌آپ فارسی'} · زمان مطالعه:{' '}
                 {toPersianDigits(activeChapter.readingMinutes)} دقیقه
                 {!unlocked && (
                   <>
@@ -968,9 +1474,13 @@ export function BookReaderModal({
                 className="mx-auto mt-2.5 max-w-md text-sm leading-7"
                 style={{ color: theme.muted }}
               >
-                فصل‌های ۱ و ۲ به عنوان نمونه رایگان در اختیارت قرار گرفتند. با تکمیل سفارش، تمام{' '}
-                {toPersianDigits(chapters.length)} فصل «{book.titleFa}» همراه با تمرین‌های اجرایی و
-                قابلیت یادداشت‌گذاری دائمی بلافاصله همین‌جا باز می‌شوند.
+                {actualSampleCount === 1
+                  ? 'فصل اول به عنوان نمونه رایگان در اختیارت قرار گرفته است.'
+                  : actualSampleCount > 1
+                    ? `${toPersianDigits(actualSampleCount)} فصل اول به عنوان نمونه رایگان در اختیارت قرار گرفته‌اند.`
+                    : 'بخش نمونه رایگان در اختیارت قرار گرفته است.'}{' '}
+                با تکمیل سفارش، تمام {toPersianDigits(chapters.length)} فصل «{book.titleFa}» همراه با
+                تمرین‌های اجرایی و قابلیت یادداشت‌گذاری دائمی بلافاصله همین‌جا باز می‌شوند.
               </p>
 
               <div
@@ -1014,7 +1524,11 @@ export function BookReaderModal({
                   theme={theme}
                   searchQuery={searchQuery}
                   isFlashed={flashedBlockId === block.id}
+                  notesById={notesById}
+                  activeNoteId={activeNotePopover?.noteId ?? null}
+                  onSelectNoteRef={handleSelectNoteRef}
                   onClickHighlight={(hl) => {
+                    setActiveNotePopover(null);
                     setPendingAnnotation(null);
                     setActiveHighlight(hl);
                     setActiveHighlightNoteDraft(hl.noteFa);
@@ -1091,26 +1605,22 @@ export function BookReaderModal({
             <div
               className="absolute top-0 right-0 h-full rounded-full transition-[width] duration-200"
               style={{
-                width: `${
-                  prefs.layoutMode === 'paged'
-                    ? Math.max(2, Math.round((currentGlobalPage / totalBookPages) * 100))
-                    : overallPercent
-                }%`,
+                width: `${Math.max(2, overallPercent)}%`,
                 backgroundColor: theme.isDark ? theme.accent : '#8C857B',
               }}
             />
           </div>
 
-          {/* Interactive Range Scrubber overlaid seamlessly on track (Paged mode) */}
-          {prefs.layoutMode === 'paged' && totalBookPages > 1 && (
+          {/* Interactive Range Scrubber overlaid seamlessly on track (Paged mode — active chapter pages) */}
+          {prefs.layoutMode === 'paged' && totalChapterPages > 1 && (
             <input
               type="range"
               min={1}
-              max={totalBookPages}
+              max={totalChapterPages}
               step={1}
-              value={currentGlobalPage}
-              aria-label="جست‌وجوی سریع صفحه در کتاب"
-              onChange={(e) => handleJumpToGlobalPage(Number(e.target.value))}
+              value={clampedPageIndex + 1}
+              aria-label="جست‌وجوی سریع صفحه در این فصل"
+              onChange={(e) => handleJumpToChapterPage(Number(e.target.value))}
               className="absolute inset-x-0 -top-2 h-6 w-full cursor-pointer opacity-0"
             />
           )}
@@ -1126,12 +1636,7 @@ export function BookReaderModal({
             style={{
               right: `${Math.min(
                 94,
-                Math.max(
-                  2,
-                  prefs.layoutMode === 'paged'
-                    ? ((currentGlobalPage - 1) / Math.max(1, totalBookPages - 1)) * 92
-                    : overallPercent * 0.92
-                )
+                Math.max(2, overallPercent * 0.92)
               )}%`,
               transform: 'translateX(50%)',
             }}
@@ -1185,7 +1690,7 @@ export function BookReaderModal({
           >
             {prefs.layoutMode === 'paged' ? (
               <>
-                {toPersianDigits(currentGlobalPage)} از {toPersianDigits(totalBookPages)}
+                {toPersianDigits(clampedPageIndex + 1)} از {toPersianDigits(totalChapterPages)}
               </>
             ) : (
               <>
@@ -1247,20 +1752,24 @@ export function BookReaderModal({
                 style={{ color: theme.muted }}
               >
                 <span>
-                  صفحه {toPersianDigits(currentGlobalPage)} از {toPersianDigits(totalBookPages)}
+                  صفحه {toPersianDigits(clampedPageIndex + 1)} از {toPersianDigits(totalChapterPages)}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  فصل {toPersianDigits(activeChapterIdx + 1)} از {toPersianDigits(chapters.length)}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>کل کتاب {toPersianDigits(overallPercent)}٪</span>
               </div>
-              {totalBookPages > 1 && (
+              {totalChapterPages > 1 && (
                 <input
                   type="range"
                   min={1}
-                  max={totalBookPages}
+                  max={totalChapterPages}
                   step={1}
-                  value={currentGlobalPage}
-                  aria-label="جست‌وجوی سریع صفحه در کتاب"
-                  onChange={(e) => handleJumpToGlobalPage(Number(e.target.value))}
+                  value={clampedPageIndex + 1}
+                  aria-label="جست‌وجوی سریع صفحه در این فصل"
+                  onChange={(e) => handleJumpToChapterPage(Number(e.target.value))}
                   className="h-1.5 w-full max-w-[260px] cursor-pointer"
                   style={{ accentColor: theme.accent }}
                 />
@@ -1488,6 +1997,131 @@ export function BookReaderModal({
         </div>
       )}
 
+      {/* Accessible Footnote / Endnote Popover */}
+      {activeNotePopover && (() => {
+        const activeNote = notesById.get(activeNotePopover.noteId);
+        if (!activeNote) return null;
+        const markerLabel = formatNoteMarkerLabel(activeNote);
+        return (
+          <div
+            role="dialog"
+            aria-modal="false"
+            aria-label={`پانوشت ${markerLabel}`}
+            className="fixed inset-x-4 bottom-20 z-30 mx-auto max-w-lg rounded-2xl border p-4 shadow-2xl md:bottom-16"
+            style={{
+              backgroundColor: theme.surface,
+              borderColor: theme.accent,
+              color: theme.ink,
+            }}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <span
+                  className="inline-flex min-h-[26px] min-w-[26px] shrink-0 items-center justify-center rounded-lg px-2 text-xs font-black"
+                  style={{ backgroundColor: theme.accent, color: theme.accentInk }}
+                >
+                  <bdi dir={activeNote.numberingSystem === 'latin' ? 'ltr' : 'rtl'}>
+                    {markerLabel}
+                  </bdi>
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold" style={{ color: theme.muted }}>
+                    {activeNote.kind === 'endnote' ? 'پی‌نوشت' : 'پانوشت'}
+                  </p>
+                  {activeNote.titleFa && (
+                    <h4 className="truncate text-xs font-black" style={{ color: theme.ink }}>
+                      {activeNote.titleFa}
+                    </h4>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveNotePopover(null)}
+                aria-label="بستن پانوشت"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-opacity hover:opacity-80"
+                style={{ borderColor: theme.border, color: theme.muted }}
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div
+              className="mt-3 max-h-[38vh] space-y-2.5 overflow-y-auto overscroll-contain text-xs leading-7 md:text-sm md:leading-7"
+              style={{ color: theme.ink }}
+            >
+              {activeNote.paragraphsFa.map((para, pIdx) => (
+                <p key={`${activeNote.id}-pop-${pIdx}`}>
+                  {splitMixedDirectionRuns(para).map((run, rIdx) =>
+                    run.isLtr ? (
+                      <bdi
+                        key={`${activeNote.id}-pop-${pIdx}-ltr-${rIdx}`}
+                        dir="ltr"
+                        className="font-en inline"
+                        style={{ unicodeBidi: 'isolate' }}
+                      >
+                        {run.text}
+                      </bdi>
+                    ) : (
+                      <Fragment key={`${activeNote.id}-pop-${pIdx}-rtl-${rIdx}`}>
+                        {run.text}
+                      </Fragment>
+                    )
+                  )}
+                </p>
+              ))}
+            </div>
+
+            <div
+              className="mt-3.5 flex items-center justify-between gap-2 border-t pt-3"
+              style={{ borderColor: theme.border }}
+            >
+              <button
+                type="button"
+                onClick={handleOpenFullEndnote}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition-opacity hover:opacity-85"
+                style={{
+                  borderColor: theme.border,
+                  backgroundColor: theme.surfaceElevated,
+                  color: theme.ink,
+                }}
+              >
+                <BookMarked className="h-3.5 w-3.5 shrink-0" style={{ color: theme.accent }} aria-hidden="true" />
+                <span>مشاهده در بخش پانوشت‌ها</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveNotePopover(null)}
+                className="inline-flex min-h-[38px] items-center rounded-full px-3.5 text-xs font-bold"
+                style={{ color: theme.muted }}
+              >
+                بستن
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Floating Return-to-Original-Reading-Position Action (when navigated to an endnotes chapter) */}
+      {noteReturnOrigin && !studyDrawerOpen && !activeNotePopover && activeChapter.id !== noteReturnOrigin.chapterId && (
+        <div className="fixed bottom-16 left-1/2 z-30 -translate-x-1/2 md:bottom-14">
+          <button
+            type="button"
+            onClick={handleReturnToNoteOrigin}
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-full border px-4 text-xs font-black shadow-xl transition-transform hover:scale-[1.02]"
+            style={{
+              backgroundColor: theme.accent,
+              borderColor: theme.accent,
+              color: theme.accentInk,
+            }}
+          >
+            <CornerUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>بازگشت به متن اصلی (پانوشت {noteReturnOrigin.noteLabelFa})</span>
+          </button>
+        </div>
+      )}
+
       {/* Subtle Reader Status Toast */}
       {readerToast && (
         <div
@@ -1513,9 +2147,9 @@ export function BookReaderModal({
         onClose={() => setAppearanceOpen(false)}
       />
 
-      {/* Study Drawer (TOC + Search + Bookmarks & Notes) */}
+      {/* Study Drawer (TOC + Search + Bookmarks & Notes + Optional Structured Endnotes) */}
       <ReaderStudyDrawer
-        key={`${studyDrawerOpen}-${studyInitialTab}`}
+        key={`${studyDrawerOpen}-${studyInitialTab}-${focusedEndnoteId ?? ''}`}
         open={studyDrawerOpen}
         initialTab={studyInitialTab}
         bookTitleFa={book.titleFa}
@@ -1525,6 +2159,11 @@ export function BookReaderModal({
         unlocked={unlocked}
         bookmarks={bookmarks}
         highlights={highlights}
+        bookNotes={bookNotes}
+        noteBacklinks={noteBacklinks}
+        focusedNoteId={focusedEndnoteId}
+        hasReturnOrigin={Boolean(noteReturnOrigin)}
+        onReturnToOrigin={handleReturnToNoteOrigin}
         theme={theme}
         searchQuery={searchQuery}
         onChangeSearchQuery={setSearchQuery}

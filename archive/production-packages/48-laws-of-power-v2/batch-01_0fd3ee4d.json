@@ -1,0 +1,23 @@
+{
+  "batch": 1,
+  "page_range": [
+    1,
+    32
+  ],
+  "pages_inspected": 32,
+  "method": "independent line-by-line comparison of transcription against source page images",
+  "corrections": "see segment checkpoint",
+  "unresolved": [],
+  "evidence_files": [
+    "verify-01-08.md",
+    "verify-09-16.md",
+    "verify-17-24.md",
+    "verify-25-32.md"
+  ],
+  "evidence_text": {
+    "verify-01-08.md": "# Verification pages 1-8 (batch01 raw-a.txt vs source images)\n\nMethod: independent visual comparison of each page image (pg-001..pg-008)\nagainst the corresponding PAGE section in raw-a.txt, checking missing\nlines/sentences, small omitted words, word order, proper names,\nnumbers/dates, footnotes, page boundaries, and similar-looking characters.\n\nResult: no discrepancies.\n\nNotes:\n- Page 1 cover text, title, authors (رابرت گرین و یوست الفرز), translator\n  (فرناز کامیار), publisher, and series line all match.\n- Page 3 catalogue block is cropped in the source scan itself; the [؟]\n  uncertainty markers in the transcription correctly reflect illegible/\n  cropped characters. ISBN ۹۷۸-۶۰۰-۵۲۶۱-۲۴-۷ and year ۱۳۹۴ match the image.\n- Page 6 publisher text and both email addresses match.\n- Pages 4, 5, 7 image captions and page 8 dedication match.\n- No footnotes on pages 1-8. No corrections applied to raw-a.txt.\n",
+    "verify-09-16.md": "# Verification pp.9-16 (batch01 raw-a vs source images pg-009..pg-016)\nMethod: independent line-by-line comparison against page images; missing\nlines/sentences, small omitted words, word order, proper names,\nnumbers/dates, footnotes, boundaries, similar-looking characters checked.\nUnusual printed phrasing preserved.\n\n## Corrections applied\n- p.9: «لس و سامی کو بیلر» -> «لس و سامی‌کو بیلر» (name as printed)\n\n## No other discrepancies\n- pp.10-16: no discrepancies. Names/dates verified: ۱۹۵۹، ۸۰ شغل، ۱۹۹۵،\n  ولتر (۱۶۹۴-۱۷۷۸) قانون ۳۸، گراسیان (۱۶۰۱-۱۶۵۸) قانون ۷،\n  چسترفیلد (۱۶۹۴-۱۷۷۳)، نیچه (۱۸۴۴-۱۹۰۰)، گوته (۱۷۴۹-۱۸۳۲);\n  footnote markers (۱)-(۴) present; page boundaries continuous\n  (p.13 ends «دستکش مخملی», p.14 continues; p.16 ends mid-sentence\n  «...ناشیانه‌ی دیگران را در رابطه با قدرت نادیده» continuing next page).\n",
+    "verify-17-24.md": "# Verification pp.17–24 (batch01 raw-b.txt vs source images)\n\nMethod: independent line-by-line comparison of transcription against\npg-017.png–pg-024.png; checked missing lines/sentences, small omitted\nwords, word order, proper names, numbers/dates, footnote markers,\npage boundaries, similar-looking characters.\n\nResult: **no discrepancies**. No corrections applied.\n\nSpot-confirmed: کائوتیلیا قرن سوم پ.م. (17); ژانوس(۵) (17);\nفرانچسکو ویتوری، اوایل قرن شانزدهم (18); اونوره دی بالزاک(۶)\n(۱۷۹۹-۱۸۵۰), مهابهاراتای(۷) (19); بالتازار گراسیان قرن هفدهم (20);\nسان-تزو(۸)، کلاوزویتس(۹)، کاستیگلیون(۱۰)، گراسیان(۱۱) (21);\nنیکولو ماکیاولی (۱۴۶۹-۱۵۲۷) (22); قانون ۱ heading, جولز مازارین\n۱۶۶۱, لا فونتین/لا روشه فوکاد/مادام دِ سوین (23); د-آرتاگنان,\nپیرنه(۱۲), ژان کلبرت (24). Boundaries 17→18 («شما را»/«حیرت‌زده»),\n20→21, 21→22, 23→24 («مهمانی»/«زندگی‌شان») all continuous.\nUnusual printed phrasing preserved as transcribed (e.g. شاروم می‌کند\np.21, پُرخورج p.23).\n",
+    "verify-25-32.md": "# Verification pp.25-32 (batch01 raw-b) vs source images\nMethod: independent line-by-line comparison against pg-025..pg-032.png;\nmissing lines/sentences, small omitted words, word order, proper names,\nnumbers/dates, footnotes, boundaries, similar-looking characters checked.\nUnusual printed phrasing preserved (e.g. سندلی p.27, سن نو ریکیو).\n\nCorrections applied to raw-b.txt:\n- p.25: «دوره‌ی رنساس» -> «دوره‌ی رنسانس»\n- p.27: «با درباش در آزادی کامل باشد» -> «با دربارش در آزادی کامل باشد»\n- p.27: «ریکیو، روستایی محبوب کنونی دربار» -> «ریکیو، روستایی پیشین و محبوب کنونی دربار» (omitted words restored)\n- p.28: «زمانی که می‌خواهید از زیر دستان خود قرار گیرید» -> «زمانی که می‌خواهید از زیردستان خود بالاتر قرار گیرید» (omitted بالاتر restored)\n- p.31: «درحالی‌که با ضربه‌های چاقو شاه را می‌کشتند، پس از آن، باسیلیوس...» -> «...می‌کشتند، او را تماشا می‌کرد. پس از آن، باسیلیوس...» (omitted clause restored)\n\nNo other discrepancies on pp.25-32. Dates/names verified: ۱۶۰۰، ۱۶۱۰، ۱۵۴۰،\n۱۵۰۰، ۱۵۹۱، ولتر (۱۶۹۴-۱۷۷۸)، گراسیان (۱۶۰۱-۱۶۵۸)، دیان دِ پوآتیه\n(۱۴۹۹-۱۵۶۶)، کاستیگلیون (۱۴۷۸-۱۵۲۹)، footnote markers (۱۳)(۱۴)(۱۵)(۱۶).\nBoundaries: p.25 opens with ولتر attribution; p.32 ends with *** after ولتر quote.\n"
+  }
+}

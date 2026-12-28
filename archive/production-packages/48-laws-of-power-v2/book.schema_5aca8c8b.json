@@ -1,0 +1,358 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "chapters": {
+      "items": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "list"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "items"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "table"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "rows"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "image"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "src"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "footnote"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "id",
+                      "text"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "exercise"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "title",
+                      "blocks"
+                    ]
+                  }
+                }
+              ],
+              "properties": {
+                "alt": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "items": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "level": {
+                  "maximum": 6,
+                  "minimum": 2,
+                  "type": "integer"
+                },
+                "ordered": {
+                  "type": "boolean"
+                },
+                "rows": {
+                  "items": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "src": {
+                  "type": "string"
+                },
+                "start": {
+                  "type": "integer"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "type": {
+                  "enum": [
+                    "paragraph",
+                    "heading",
+                    "quote",
+                    "list",
+                    "table",
+                    "footnote",
+                    "image",
+                    "exercise"
+                  ]
+                },
+                "list_id": {
+                  "type": "string"
+                },
+                "continued": {
+                  "type": "boolean"
+                },
+                "item_numbers": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "title": {
+                  "type": "string"
+                },
+                "blocks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^chapter-[0-9]{3,}$",
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "blocks"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "editorial_review": {
+      "properties": {
+        "ambiguous_passages": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "coverage_explanation": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "ocr_verified": {
+          "type": "boolean"
+        },
+        "source_compared": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "approved",
+            "approved_with_limitations",
+            "blocked"
+          ]
+        },
+        "source_completeness": {
+          "enum": [
+            "complete",
+            "incomplete_source",
+            "unreadable_content",
+            "unknown"
+          ]
+        },
+        "ocr_status": {
+          "enum": [
+            "not_required",
+            "required",
+            "completed",
+            "incomplete",
+            "unknown"
+          ]
+        },
+        "production_status": {
+          "enum": [
+            "approved",
+            "approved_with_limitations",
+            "blocked",
+            "pending"
+          ]
+        },
+        "defects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "severity",
+              "description"
+            ],
+            "properties": {
+              "severity": {
+                "enum": [
+                  "critical",
+                  "major",
+                  "minor"
+                ]
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "status",
+        "source_compared"
+      ],
+      "type": "object"
+    },
+    "metadata": {
+      "properties": {
+        "author": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "chapter_count": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "direction": {
+          "const": "rtl"
+        },
+        "language": {
+          "const": "fa"
+        },
+        "slug": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "table_of_contents": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "translator": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "author",
+        "translator",
+        "description",
+        "language",
+        "direction",
+        "chapter_count",
+        "slug",
+        "table_of_contents"
+      ],
+      "type": "object"
+    },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    }
+  },
+  "required": [
+    "metadata",
+    "chapters",
+    "editorial_review"
+  ],
+  "title": "Persian digital book (default portable format; a supplied website-reader schema overrides this)",
+  "type": "object",
+  "$id": "https://example.invalid/persian-book/book.schema.json",
+  "version": "2.0.0"
+}

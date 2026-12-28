@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { manuscript } from './manuscript';
 import { product } from './product';
-import { BOOK_MANUSCRIPTS, READABLE_BOOK_IDS, getBookManuscript } from '../../../data/books';
+import { READABLE_BOOK_IDS, loadBookManuscript } from '../../../data/books';
 import { PRODUCTS, SPEAKERS, getProductById } from '../../../data/catalog';
 import { paginateChapterBlocks, searchBookChapters } from '../../../utils/reader';
 
@@ -35,7 +35,7 @@ test('financial-independence manuscript satisfies publishing package contract', 
   assert.equal(totalBlocks, 66);
 });
 
-test('financial-independence product and manuscript are properly registered without legacy duplicate', () => {
+test('financial-independence product and manuscript are properly registered without legacy duplicate', async () => {
   assert.equal(product.id, 'financial-independence');
   assert.equal(product.priceToman, 0);
   assert.notEqual(product.speakerId, 'pending-speaker-id');
@@ -54,8 +54,8 @@ test('financial-independence product and manuscript are properly registered with
 
   assert.ok(READABLE_BOOK_IDS.has('financial-independence'));
   assert.equal(READABLE_BOOK_IDS.has('tracy-financial-independence'), false);
-  assert.equal(getBookManuscript('financial-independence'), manuscript);
-  assert.equal(BOOK_MANUSCRIPTS['tracy-financial-independence'], undefined);
+  assert.equal(await loadBookManuscript('financial-independence'), manuscript);
+  await assert.rejects(() => loadBookManuscript('tracy-financial-independence'));
 });
 
 test('financial-independence manuscript supports search and pagination across all 7 chapters', () => {

@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "chapters": {
+      "items": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "list"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "items"
+                    ]
+                  }
+                }
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "items": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "level": {
+                  "maximum": 6,
+                  "minimum": 2,
+                  "type": "integer"
+                },
+                "ordered": {
+                  "type": "boolean"
+                },
+                "start": {
+                  "type": "integer"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "type": {
+                  "enum": [
+                    "paragraph",
+                    "heading",
+                    "quote",
+                    "list"
+                  ]
+                },
+                "list_id": {
+                  "type": "string"
+                },
+                "continued": {
+                  "type": "boolean"
+                },
+                "item_numbers": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "title": {
+                  "type": "string"
+                },
+                "blocks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^chapter-[0-9]{3,}$",
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "blocks"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "editorial_review": {
+      "properties": {
+        "ambiguous_passages": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "coverage_explanation": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "ocr_verified": {
+          "type": "boolean"
+        },
+        "source_compared": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "approved",
+            "approved_with_limitations",
+            "blocked"
+          ]
+        },
+        "source_completeness": {
+          "enum": [
+            "complete",
+            "incomplete_source",
+            "unreadable_content",
+            "unknown"
+          ]
+        },
+        "ocr_status": {
+          "enum": [
+            "not_required",
+            "required",
+            "completed",
+            "incomplete",
+            "unknown"
+          ]
+        },
+        "production_status": {
+          "enum": [
+            "approved",
+            "approved_with_limitations",
+            "blocked",
+            "pending"
+          ]
+        },
+        "defects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "severity",
+              "description"
+            ],
+            "properties": {
+              "severity": {
+                "enum": [
+                  "critical",
+                  "major",
+                  "minor"
+                ]
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "status",
+        "source_compared"
+      ],
+      "type": "object"
+    },
+    "metadata": {
+      "properties": {
+        "author": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "chapter_count": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "direction": {
+          "const": "rtl"
+        },
+        "language": {
+          "const": "fa"
+        },
+        "slug": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "table_of_contents": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "translator": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "author",
+        "translator",
+        "description",
+        "language",
+        "direction",
+        "chapter_count",
+        "slug",
+        "table_of_contents"
+      ],
+      "type": "object"
+    },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    }
+  },
+  "required": [
+    "metadata",
+    "chapters",
+    "editorial_review"
+  ],
+  "title": "Canonical website reader schema (locked V4.2.1; block types paragraph/heading/quote/list only)",
+  "type": "object",
+  "$id": "canonical-website-reader",
+  "version": "2.0.0"
+}

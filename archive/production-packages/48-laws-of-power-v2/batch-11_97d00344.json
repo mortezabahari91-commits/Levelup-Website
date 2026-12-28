@@ -1,0 +1,23 @@
+{
+  "batch": 11,
+  "page_range": [
+    311,
+    342
+  ],
+  "pages_inspected": 32,
+  "method": "independent line-by-line comparison of transcription against source page images",
+  "corrections": 6,
+  "unresolved": [],
+  "evidence_files": [
+    "verify-311-318.md",
+    "verify-319-326.md",
+    "verify-327-334.md",
+    "verify-335-342.md"
+  ],
+  "evidence_text": {
+    "verify-311-318.md": "# Verification pp.311-318 (batch11/raw-a.txt vs pg-311..318.png)\n\nMethod: line-by-line comparison against source images; checked missing lines, small omitted words, word order, names, numbers/dates, footnote markers, page boundaries, similar-looking characters. Unusual printed wording preserved, nothing naturalized.\n\nCorrections: 0 — no discrepancies found; raw-a.txt unchanged.\n\nChecked:\n- p.311: تصویرذهنی آهن‌ربا sidebar incl. printed «به زو» (missing ر) preserved; سند quote (فرانچسکوی بزرگ); استثنا opening, ends mid-sentence «بی‌درنگ با».\n- p.312: short closing page of Law 27 استثنا; boundary continuous from p.311.\n- p.313: قانون ۲۸ heading, حکم, شجاعت و تردید comparison, دروغ شجاعانه‌تر, شیرها شکار ترسو.\n- p.314: شجاعت بر ترس, نیمی از راه, تردید خلأ, بی‌باکی headings; پیروی از قانون opening می ۱۹۲۵, ends mid-sentence.\n- p.315: لوستیگ/برج ایفل episode; figures ۱۸۸۹, ۲۵۰هزار فرانک, یک‌میلیون دلار, یک‌چهارم; names موسیو لوستیگ, موسیو پی, هتل کریلیون.\n- p.316: بیش از ۲۵۰ هزار فرانک; دو ماجراجو sidebar (هرکول, علت‌جو) begins.\n- p.317: sidebar conclusion, حکایات؛ ژان دِلافونتین attribution; تفسیر (کنت ویکتور لوستیگ, پل سِن, مجسمه‌ی بالزاک, یک‌میلیون و پانصدهزار دلار).\n- p.318: داستان هو سائنگ sidebar; هفت سال, دوازده در, ده هزار یانگ, بیانسی, بازار آن سانگ, کیم; attribution پشت‌صحنه‌ی قصرهای سلطنتی کره؛ ها تائه هونگ ۱۹۸۳.\n\nNo footnote markers on pp.311-318. Boundaries continuous throughout. Unresolved ambiguities: none.\n",
+    "verify-319-326.md": "# Verification pp.319-326\nLine-by-line vs pg-319..326.png. Corrections: 4\n- «یک سازش کوچک چاپایی است» -> «یک سازش کوچک جاپایی است»\n- «این چاپاها را محو» -> «این جاپاها را محو»\n- «به‌خوبی می‌دانست که که در مذاکره‌ها» -> «به‌خوبی می‌دانست که در مذاکره‌ها»\n- «او را به آن متوسل شد» -> «او به آن متوسل شد»\nNames/numbers/footnotes (106)(107), dates 1533/1543/1514, attributions verified. Boundaries continuous; p.326 ends Law 28 استثنا. Unusual printed wording preserved.\n",
+    "verify-327-334.md": "# Verification batch11 pp.327-334\n\nCompared raw-b.txt line-by-line against pg-327..334.png: missing lines,\nsmall omitted words, word order, names, numbers/dates, footnote markers\n(۱۰۸)(۱۰۹), boundaries, similar-looking characters. Unusual printed\nwording preserved (پدراسیاس p.330, خجامت p.334, آلسیک-لورین p.332).\n\nCorrections: 0 — no discrepancies; raw-b.txt unchanged.\n\nChecked: قانون ۲۹/حکم/سرپیچی از قانون, بالبوآ/هیسپانیولا/۱۵۱۰,\nانکیسو/دارین, ۱۵۱۳/۱۹۰/شصت سرباز, اقیانوس آرام, پدراریاس/پیزارو,\nکلوزویتز (۱۷۸۰-۱۸۳۱), تفسیر, دو قورباغه/اِسوپ قرن ششم پ.م.,\nپیروی از قانون, بیسمارک ۱۸۶۳/۱۸۶۶/۱۸۷۰, اشلسویگ-هولشتاین,\nهفت‌هفته‌ای, آتیلا/ناپلئون سوم, آلسیک-لورین, صدراعظم آهنین,\nهرودوت قرن پنجم پ.م., تفسیر, کاردینال رچلیو(۱۰۸) (۱۵۸۲-۱۶۴۲),\nپادشاه، صوفی و جراح/صد دینار/ادریس شاه ۱۹۶۸,\nوالتر بنجامین(۱۰۹) (۱۸۹۲-۱۹۴۰), کلیدهای دست‌یابی به قدرت.\nBoundaries continuous; p.334 ends mid-sentence into p.335.\nUnresolved ambiguities: none.\n",
+    "verify-335-342.md": "# Verification pp.335-342 (batch11)\n\nCompared raw-b.txt line-by-line against pg-335..342.png: missing lines, small omitted words, word order, names, numbers/dates, footnote markers (۱۱۰)(۱۱۱), boundaries; unusual printed wording preserved, nothing naturalized.\n\nCorrections: 2, fixed in place:\n- p.336: «از این این راه» -> «از این راه» as printed.\n- p.342: «این کار ه هودینی» -> «این کار هودینی» as printed.\n\nNo other discrepancies. Checked ادیسه, ۴۱۵ پ.م./شانزده سال/سیسیل, کاردینال دِ رتز ۱۶۵۱/لوئی چهاردهم, انتخابات ۱۸۴۸/تیر/کاویگناک/لوئی بناپارت/سه‌سال/هجده سال, بیسمارک, تصویر ذهنی خدایان کوه المپ, سند مونتِن (۱۵۳۳-۱۵۹۲), استثنا, قانون ۳۰, چا نو یو/سن نو ریکیو/هیده‌یوشی/قرن شانزدهم, توکوگاوا یورینوبو/لرد ساکای تاداکاتسو/بیست سال/کیشو, کانو تانیو/ماسامونه داته/هفت‌پایی/ای. ال. سَندلر(۱۱۰) ۱۹۶۲, هری هودینی(۱۱۱) ۱۹۰۴/چهار هزار/شش‌سری/پنج‌سال/بیرمنگام, هیولای دریا/بوستون/گت‌بند, فیل ده هزار پوندی/نوزده هفته, کلیپینی/هلند/۱۹۰۲/دست‌بند فرانسوی. Boundaries continuous; p.342 ends mid-episode into next batch. Unresolved ambiguities: none.\n"
+  }
+}

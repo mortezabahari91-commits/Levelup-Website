@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { manuscript } from './manuscript';
 import { product } from './product';
-import { BOOK_MANUSCRIPTS, READABLE_BOOK_IDS } from '../../../data/books';
+import { READABLE_BOOK_IDS, loadBookManuscript } from '../../../data/books';
 import { CLIPS, PRODUCTS, SPEAKERS } from '../../../data/catalog';
 import { paginateChapterBlocks, searchBookChapters } from '../../../utils/reader';
 
 test('eat-that-frog manuscript satisfies publishing package contract and exact JSON parity', () => {
   const sourceJson = JSON.parse(
-    fs.readFileSync('public/assets/aistudio/manuscript_9219a14b.json', 'utf8')
+    fs.readFileSync('archive/production-packages/aistudio/manuscript_9219a14b.json', 'utf8')
   );
   assert.deepEqual(manuscript, sourceJson);
 
@@ -45,16 +45,16 @@ test('eat-that-frog manuscript satisfies publishing package contract and exact J
   assert.equal(totalBlocks, 170);
 });
 
-test('eat-that-frog product and manuscript replace legacy placeholder under Brian Tracy as free book', () => {
+test('eat-that-frog product and manuscript replace legacy placeholder under Brian Tracy as free book', async () => {
   assert.equal(product.id, 'eat-that-frog');
   assert.equal(product.speakerId, 'brian-tracy');
   assert.equal(product.priceToman, 0);
   assert.equal(product.format, 'book');
   assert.ok(SPEAKERS.some((s) => s.id === product.speakerId));
 
-  assert.equal(BOOK_MANUSCRIPTS['eat-that-frog'], manuscript);
+  assert.equal(await loadBookManuscript('eat-that-frog'), manuscript);
   assert.ok(READABLE_BOOK_IDS.has('eat-that-frog'));
-  assert.equal(BOOK_MANUSCRIPTS['tracy-book-1'], undefined);
+  await assert.rejects(() => loadBookManuscript('tracy-book-1'));
 
   const matchingProducts = PRODUCTS.filter((p) => p.id === 'eat-that-frog');
   assert.equal(matchingProducts.length, 1);

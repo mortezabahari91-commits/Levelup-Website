@@ -2,8 +2,11 @@ import { product as financialIndependenceProduct } from '../content/books/financ
 import { product as tracy12StepGoalSettingProduct } from '../content/books/tracy-12-step-goal-setting/product';
 import { product as businessLeadershipProduct } from '../content/books/business-leadership/product';
 import { product as eatThatFrogProduct } from '../content/books/eat-that-frog/product';
+import { product as fortyEightLawsOfPowerProduct } from '../content/books/48-laws-of-power/product';
+import { STAGED_PRODUCTS, STAGED_SPEAKERS } from './stagingRegistry';
 
 export type ProductFormat = 'book' | 'course' | 'audio';
+export type PublicationStatus = 'published' | 'staging';
 
 export interface Speaker {
   id: string;
@@ -38,6 +41,8 @@ export interface Product {
   curationNoteFa: string;
   accentStyle: 'obsidian' | 'amber' | 'steel';
   externalBuyUrl?: string;
+  /** Defaults to 'published' when omitted for backward compatibility */
+  publicationStatus?: PublicationStatus;
 }
 
 export interface ClipItem {
@@ -60,7 +65,7 @@ export const FORMAT_LABELS: Record<ProductFormat | 'all', string> = {
   audio: 'کتاب صوتی',
 };
 
-export const SPEAKERS: Speaker[] = [
+export const PUBLISHED_SPEAKERS: Speaker[] = [
   {
     id: 'goggins',
     slug: 'goggins',
@@ -151,9 +156,27 @@ export const SPEAKERS: Speaker[] = [
     yearsOrTag: 'تولید اختصاصی',
     instagramPostViews: '۱۸۵K',
   },
+  {
+    id: 'robert-greene',
+    slug: 'robert-greene',
+    nameFa: 'رابرت گرین',
+    nameEn: 'ROBERT GREENE',
+    roleFa: 'نویسنده و پژوهشگر استراتژی و قدرت',
+    taglineFa: 'درک قواعد پنهان قدرت و طبیعت انسانی',
+    quoteFa: '«تسلط بر هیجان‌ها و شناخت دقیق موقعیت، نخستین گام در بازی قدرت است.»',
+    bioFa:
+      'نویسندهٔ آمریکایی آثار پرفروش در حوزهٔ استراتژی، تاریخ قدرت و روان‌شناسی روابط انسانی؛ از جمله ۴۸ قانون قدرت، هنر فریب و ۳۳ استراتژی جنگ.',
+    portraitUrl: null,
+    isOriginal: false,
+    yearsOrTag: 'استراتژی و قدرت',
+    instagramPostViews: 'ویژه',
+  },
 ];
 
-export const PRODUCTS: Product[] = [
+export const SPEAKERS: Speaker[] = [...PUBLISHED_SPEAKERS, ...STAGED_SPEAKERS];
+
+export const PUBLISHED_PRODUCTS: Product[] = [
+  fortyEightLawsOfPowerProduct,
   financialIndependenceProduct,
   tracy12StepGoalSettingProduct,
   businessLeadershipProduct,
@@ -379,6 +402,12 @@ export const PRODUCTS: Product[] = [
     accentStyle: 'amber',
   },
 ];
+
+export const PRODUCTS: Product[] = [...PUBLISHED_PRODUCTS, ...STAGED_PRODUCTS];
+
+export function isStagedProduct(product: Product): boolean {
+  return product.publicationStatus === 'staging';
+}
 
 export const CLIPS: ClipItem[] = [
   {

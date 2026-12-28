@@ -272,6 +272,12 @@ export function CatalogHub({
                       {/* Unboxed metadata line (zero static pills) */}
                       <p className="tabular-fa text-xs font-medium text-[#9a9890]">
                         {product.formatLabelFa} · {speaker?.nameFa ?? 'لول‌آپ'} · {product.metaText}
+                        {product.publicationStatus === 'staging' && (
+                          <>
+                            {' '}
+                            · <span className="text-amber-400">پیش‌نمایش داخلی</span>
+                          </>
+                        )}
                         {isReadableBook && (
                           <>
                             {' '}

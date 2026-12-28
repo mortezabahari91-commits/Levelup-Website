@@ -1,0 +1,23 @@
+{
+  "batch": 9,
+  "page_range": [
+    247,
+    278
+  ],
+  "pages_inspected": 32,
+  "method": "independent line-by-line comparison of transcription against source page images",
+  "corrections": 0,
+  "unresolved": [],
+  "evidence_files": [
+    "verify-247-254.md",
+    "verify-255-262.md",
+    "verify-263-270.md",
+    "verify-271-278.md"
+  ],
+  "evidence_text": {
+    "verify-247-254.md": "# Verification batch09 pp.247–254\n\nCompared raw-a.txt line-by-line against pg-247.png–pg-254.png: missing lines, small omitted words, word order, names, numbers/dates, footnote marker (۷۹), boundaries, similar-looking characters. Unusual printed wording preserved (مهتر p.247, باربُس/جوجوتکا p.248, کالیستنِس/کالیستنس variants p.252, ژان پپتیست ایسابی p.254).\n\nCorrections: 0 — no discrepancies; raw-a.txt unchanged. Suspected replacement character at منسرت p.253 was a terminal display artifact; byte check: 0 U+FFFD.\n\nChecked: courtier rules pp.247–250, دو سگ/ایوان کریلف (۱۷۶۸-۱۸۴۴), ژان دِ لا برویر (۱۶۴۵-۱۶۹۶), آرتور شوپنهاور (۱۷۸۸-۱۸۶۰), صحنه‌های اول–چهارم, ۲۱ تاریخ, جولز مَنسَرت/لوئی چهاردهم, ایسابی(۷۹)/کنگره‌ی ۱۸۱۴ وین/تالیران/دوک ولینگتون. Boundaries continuous; p.254 ends mid-sentence.\n",
+    "verify-255-262.md": "# Verification pp.255-262\nCompared raw-a.txt line-by-line vs pg-255..262.png: missing lines, small omitted words, word order, names, numbers/dates, footnote markers (۸۰)-(۸۴), boundaries; unusual printed wording preserved (سرداور p.256, سر توماس لارنس لارنس duplicated p.259).\n\nCorrections: 0 — no discrepancies; raw-a.txt unchanged. (Suspected replacement characters at «بر اسب سوار شد» p.261 were a terminal display artifact; byte-level check confirms 0 U+FFFD.) Names/dates verified: تالیران/ولینگتون/ایسابی, جورج برومل/بیو برومل دهه‌ی ۱۷۰۰/لرد بایرون(۸۰)/شاهزاده‌ی ولز/بیگ‌بِن, پاپ آربَن هشتم ۱۶۲۹/دوک فرانچسکو دِاست/فولویو تِستی/پینداریک(۸۱)/بانو ماتیلدا, چائو حاکم هان ۳۵۸ تا ۳۳۳ پ.م., فرا فیلیپو لیپی (۱۴۰۶-۱۴۶۹)/گالی(۸۲)/موری(۸۳)/هجده ماه/آنکونا/ساحل بربری, شاه آلفونسوی اول آراگون, جی. ام. دابلیو. ترنر(۸۴) (۱۷۷۵-۱۸۵۱)/گُلن, وینستون چرچیل/هنری لیوس/Time/Life, ناپلئون/آتیول/بویس دِ بولون/لوئی شانزدهم/پنجاه خرگوش. Boundaries continuous; p.262 short closing page.\n",
+    "verify-263-270.md": "# Verification pp.263–270 (batch09 raw-b.txt vs pg-263..270.png)\n\nMethod: line-by-line comparison against source images — missing lines,\nsmall omitted words, word order, names, numbers/dates, footnote markers,\npage boundaries, similar-looking characters. Unusual printed wording\npreserved, never naturalized (هملت، رابیکان/رابیکون variants، سند for\nژرژ ساند، پرومتئوسی، شگفتی/شگفت‌انگیز variants).\n\nCorrections: 0 — no discrepancies found; raw-b.txt unchanged.\n(Suspected U+FFFD at «همیشه» p.264 / «بحران» p.270 were terminal display\nartifacts; byte-level check confirms 0 replacement characters.)\n\nChecked: قانون ۲۵/حکم/پیروی از قانون، ژولیوس سزار ۶۵/۴۹/۴۵/۴۴ پ.م.،\nاِدایل(۸۵)، کلئوپاترا(۸۶)، پانزدهم مارس، بروتوس/کاسیوس/سوئیتونیوس،\nتفسیر، اورور دوپن دودوان ۱۸۳۱/۱۸۳۲، ایندیانا، ژرژ ساند، موزت/لیزت/چوپین،\nگوستاو فلوبر، پرومتئوسی(۸۷)، دنی دیدرو(۸۸) (۱۷۱۳-۱۷۸۴),\nکلیدهای دست‌یابی به قدرت، ولاسکز/لاس منیناس(۸۹) ۱۶۵۶، آبراهام لینکلن،\nهودینی، ناپلئون/مائو تسه تونگ، فرانکلین دلانو روزولت ۱۹۳۲، هربرت هوور،\nدوره‌ی «۱۰۰ روزه»، برتولت برشت/خانه‌ی کمیته‌ی فعالیت‌های ضد آمریکایی.\nBoundaries continuous; p.270 ends mid-sentence into p.271.\nUnresolved ambiguities: none.\n",
+    "verify-271-278.md": "# Verification pp.271-278 (batch09 raw-b)\nCompared line-by-line vs pg-271..278.png: missing lines, small omitted words, word order, names, numbers/dates, footnote markers (۹۰)(۹۱)(۹۲), boundaries; unusual printed wording preserved (تبه‌دست p.276, سپربلا p.278, سزار p.277).\n\n## Corrections: 0\nNo discrepancies; raw-b.txt unchanged. (Suspected replacement characters at «قربانی» p.278 were a terminal display artifact; byte-level check confirms 0 U+FFFD.)\n\nChecked: کلئوپاترا/سزار/جورج واشنگتن/ریچارد بورتون/بیسمارک, پروتئوس/مِنِلائوس/آگاممنون, سند بالتازار گراسیان, استثنا, قانون ۲۶, سائوسائو/هان/جلگه‌ی مرکزی, ژنرال سائوسائو (۱۵۵-۲۲۰), دادگستری چلم(۹۰)/ناتان آسوبل ۱۹۴۸, چزاره بورجیا/روماگنا ۱۵۰۰/رمیرو دِ اورکو/دسامبر ۱۵۰۲/۲۲ دسامبر/سسنا, شاخه‌ی زرین/سر جیمز جورج فریزر(۹۱) (۱۸۵۴-۱۹۴۱), کلیدهای دست‌یابی به قدرت, (scapegoat)/(live goat), اویدیپوس(۹۲)/تِبِس, مائو تسه تونگ/چن پو تا, فرانکلین دی. روزولت/لوئیس هو/بیست سال, ۱۶۳۱/کاردینال ریچلیو/ماریلاک. Boundaries continuous; p.272 short closing page, p.278 ends Law 26 بخش اول کلیدهای دست‌یابی به قدرت.\n"
+  }
+}
