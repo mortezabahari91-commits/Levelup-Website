@@ -1,5 +1,4 @@
 import {
-  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -7,46 +6,23 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
-import {
-  AlertCircle,
-  ArrowLeft,
-  ArrowRight,
-  Bookmark,
-  BookMarked,
-  BookOpen,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  CornerUpRight,
-  Download,
-  List,
-  Loader2,
-  Lock,
-  RotateCcw,
-  Search,
-  Settings,
-  ShoppingBag,
-  Trash2,
-  Type,
-  X,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Product, Speaker } from '../../data/catalog';
 import { getCachedBookManuscript, loadBookManuscript } from '../../data/books';
-import { formatToman, toPersianDigits } from '../../utils/catalog';
+import { toPersianDigits } from '../../utils/catalog';
 import {
   ChapterPaginationCache,
-  HIGHLIGHT_COLORS,
   MEASURE_WIDTH_PX,
   buildNoteBacklinkIndex,
   buildNoteIndex,
   calculateBookPercent,
+  ensureReaderFontsLoaded,
   extractReadingAnchorFromPage,
   formatChapterBadgeFa,
   formatNoteMarkerLabel,
   getFontCssFamily,
   resolveAnchorPageIndex,
   resolveReaderTheme,
-  splitMixedDirectionRuns,
   type BookContentBlock,
   type BookManuscript,
   type BookProgressRecord,
@@ -60,30 +36,16 @@ import {
 import { AnnotatedProseBlock } from './AnnotatedProseBlock';
 import { ReaderAppearancePanel } from './ReaderAppearancePanel';
 import { ReaderStudyDrawer, type StudyDrawerTab } from './ReaderStudyDrawer';
-
-interface PendingAnnotation {
-  chapterId: string;
-  blockId: string;
-  startOffset: number;
-  endOffset: number;
-  quoteFa: string;
-}
-
-interface ActiveNotePopoverState {
-  noteId: string;
-  originChapterId: string;
-  originBlockId: string;
-  originPageIndex: number;
-  originScrollRatio: number;
-}
-
-interface NoteReturnOriginState {
-  chapterId: string;
-  blockId: string;
-  pageIndex: number;
-  scrollRatio: number;
-  noteLabelFa: string;
-}
+import { ReaderLoadingStates } from './ReaderLoadingStates';
+import { ReaderHeaderBars } from './ReaderHeaderBars';
+import { ReaderFooterBars } from './ReaderFooterBars';
+import { ReaderPaywallCard } from './ReaderPaywallCard';
+import {
+  ReaderAnnotationOverlays,
+  type ActiveNotePopoverState,
+  type NoteReturnOriginState,
+  type PendingAnnotation,
+} from './ReaderAnnotationOverlays';
 
 interface BookReaderModalProps {
   book: Product | null;
@@ -107,7 +69,6 @@ interface BookReaderModalProps {
   onClose: () => void;
 }
 
-const SWATCH_ORDER: HighlightColorId[] = ['gold', 'sage', 'sky', 'rose'];
 const EMPTY_PAGES: PagedChapterSlice[] = [];
 const LAYOUT_DEBOUNCE_MS = 120;
 const SCROLL_PERSIST_THROTTLE_MS = 300;
@@ -199,6 +160,8 @@ export function BookReaderModal({
       setLoadError(null);
       return;
     }
+
+    ensureReaderFontsLoaded();
 
     const cached = getCachedBookManuscript(book.id);
     if (cached) {
@@ -1048,97 +1011,15 @@ export function BookReaderModal({
 
   if (!manuscript || !activeChapter) {
     return (
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`کتابخوان آنلاین — ${book.titleFa}`}
-        style={scopedVars}
-        className="reader-stage fixed inset-0 z-50 flex flex-col overflow-hidden"
-      >
-        <header
-          className="relative z-20 flex h-14 shrink-0 items-center justify-between border-b px-4 md:px-6"
-          style={{
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            color: theme.ink,
-          }}
-        >
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="خروج از کتابخوان"
-            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-bold whitespace-nowrap transition-opacity hover:opacity-80"
-            style={{ borderColor: theme.border, color: theme.ink }}
-          >
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>بازگشت</span>
-          </button>
-          <p className="truncate px-3 text-sm font-black">{book.titleFa}</p>
-          <span className="w-16 shrink-0" aria-hidden="true" />
-        </header>
-
-        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-          {loadState === 'error' ? (
-            <div
-              className="w-full max-w-md rounded-2xl border p-6 md:p-8"
-              style={{
-                borderColor: theme.border,
-                backgroundColor: theme.surface,
-              }}
-            >
-              <div
-                className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border"
-                style={{ borderColor: theme.border, color: theme.accent }}
-              >
-                <AlertCircle className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <h2 className="mt-4 text-lg font-black" style={{ color: theme.ink }}>
-                خطا در بارگذاری متن کتاب
-              </h2>
-              <p className="mt-2 text-xs leading-6" style={{ color: theme.muted }}>
-                متن «{book.titleFa}» در حال حاضر بارگذاری نشد. اتصال اینترنت را بررسی کن و دوباره
-                تلاش کن.
-              </p>
-              {loadError && (
-                <p className="sr-only">{loadError}</p>
-              )}
-              <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={() => setReloadNonce((n) => n + 1)}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full px-5 text-xs font-black transition-opacity hover:opacity-90 sm:w-auto"
-                  style={{ backgroundColor: theme.accent, color: theme.accentInk }}
-                >
-                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                  <span>تلاش مجدد</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border px-5 text-xs font-bold transition-opacity hover:opacity-80 sm:w-auto"
-                  style={{ borderColor: theme.border, color: theme.ink }}
-                >
-                  بازگشت به کاتالوگ
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-3" role="status" aria-live="polite">
-              <Loader2
-                className="h-7 w-7 animate-spin"
-                style={{ color: theme.accent }}
-                aria-hidden="true"
-              />
-              <p className="text-sm font-bold" style={{ color: theme.ink }}>
-                در حال بارگذاری متن کتاب…
-              </p>
-              <p className="text-xs" style={{ color: theme.muted }}>
-                {book.titleFa}
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
+      <ReaderLoadingStates
+        bookTitleFa={book.titleFa}
+        loadState={loadState}
+        loadError={loadError}
+        theme={theme}
+        scopedVars={scopedVars}
+        onRetry={() => setReloadNonce((n) => n + 1)}
+        onClose={onClose}
+      />
     );
   }
 
@@ -1179,210 +1060,30 @@ export function BookReaderModal({
       style={scopedVars}
       className="reader-stage fixed inset-0 z-50 flex flex-col overflow-hidden"
     >
-      {/* MOBILE MINIMAL HEADER (Seamless single-canvas Persian e-reader chrome) */}
-      <header
-        className="relative z-20 flex h-14 shrink-0 items-center justify-between px-4 md:hidden"
-        style={{
-          backgroundColor: theme.bg,
-          color: theme.ink,
-          paddingTop: 'env(safe-area-inset-top)',
+      <ReaderHeaderBars
+        book={book}
+        chapters={chapters}
+        activeChapter={activeChapter}
+        unlocked={unlocked}
+        isChapterLocked={isChapterLocked}
+        hasActiveBookmark={Boolean(activeChapterBookmark)}
+        pdfUrl={manuscript.pdfUrl}
+        overallPercent={overallPercent}
+        studyCount={studyCount}
+        appearanceOpen={appearanceOpen}
+        theme={theme}
+        onOpenStudyDrawer={(tab) => {
+          setAppearanceOpen(false);
+          setStudyInitialTab(tab);
+          setStudyDrawerOpen(true);
         }}
-      >
-        {/* Right (RTL start): TOC / Study Drawer Icon */}
-        <button
-          type="button"
-          onClick={() => {
-            setAppearanceOpen(false);
-            setStudyInitialTab('toc');
-            setStudyDrawerOpen(true);
-          }}
-          aria-label="فهرست فصل‌ها، جستجو و یادداشت‌ها"
-          className="flex h-11 w-11 items-center justify-center rounded-full transition-opacity active:opacity-60"
-          style={{ color: theme.ink }}
-        >
-          <List className="h-[22px] w-[22px] stroke-[1.75]" aria-hidden="true" />
-        </button>
-
-        {/* Center: Quiet Muted Book Title */}
-        <p
-          className="max-w-[52%] truncate text-center text-[15px] font-medium"
-          style={{ color: theme.muted }}
-        >
-          {book.titleFa}
-        </p>
-
-        {/* Left (RTL end): Appearance Settings Icon + Back Arrow */}
-        <div className="flex items-center gap-0.5">
-          <button
-            type="button"
-            onClick={() => {
-              setStudyDrawerOpen(false);
-              setAppearanceOpen((prev) => !prev);
-            }}
-            aria-label="تنظیمات فونت، اندازه و رنگ صفحه"
-            aria-expanded={appearanceOpen}
-            className="flex h-11 w-11 items-center justify-center rounded-full transition-opacity active:opacity-60"
-            style={{ color: appearanceOpen ? theme.accent : theme.ink }}
-          >
-            <Settings className="h-[21px] w-[21px] stroke-[1.75]" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="خروج از کتابخوان"
-            className="flex h-11 w-11 items-center justify-center rounded-full transition-opacity active:opacity-60"
-            style={{ color: theme.ink }}
-          >
-            <ArrowLeft className="h-[22px] w-[22px] stroke-[1.85]" aria-hidden="true" />
-          </button>
-        </div>
-      </header>
-
-      {/* DESKTOP READER TOP UTILITY BAR */}
-      <header
-        className="relative z-20 hidden h-14 shrink-0 items-center justify-between gap-2 border-b px-6 md:flex"
-        style={{
-          backgroundColor: theme.surface,
-          borderColor: theme.border,
-          color: theme.ink,
+        onToggleAppearance={() => {
+          setStudyDrawerOpen(false);
+          setAppearanceOpen((prev) => !prev);
         }}
-      >
-        {/* Right Zone (RTL start): Back + Book Title */}
-        <div className="flex min-w-0 items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="خروج از کتابخوان"
-            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-bold whitespace-nowrap transition-opacity hover:opacity-80"
-            style={{ borderColor: theme.border, color: theme.ink }}
-          >
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>بازگشت</span>
-          </button>
-
-          <div className="min-w-0">
-            <p className="truncate text-sm font-black">{book.titleFa}</p>
-            <p className="tabular-fa truncate text-[11px]" style={{ color: theme.muted }}>
-              {(() => {
-                const badge = formatChapterBadgeFa(activeChapter);
-                if (/^(فصل|قانون|بخش)\s/.test(badge)) {
-                  const numberedTotal = chapters.filter((c) => c.index > 0).length || chapters.length;
-                  return `${badge} از ${toPersianDigits(numberedTotal)}`;
-                }
-                return badge;
-              })()}{' '}
-              · {unlocked ? 'نسخهٔ کامل' : activeChapter.isSample ? 'نمونه رایگان' : 'قفل‌شده'}
-              {book.publicationStatus === 'staging' ? ' · پیش‌نمایش داخلی' : ''}
-            </p>
-          </div>
-        </div>
-
-        {/* Left Zone (RTL end): Optional PDF (gated on unlocked), Bookmark, Search, TOC/Study, Appearance */}
-        <div className="flex shrink-0 items-center gap-1.5">
-          {manuscript.pdfUrl && unlocked && (
-            <a
-              href={manuscript.pdfUrl}
-              download={`${book.titleFa}.pdf`}
-              aria-label="دانلود نسخه PDF کتاب"
-              title="دانلود نسخه PDF کتاب"
-              className="flex h-10 w-10 items-center justify-center rounded-full border transition-opacity hover:opacity-80"
-              style={{ borderColor: theme.border, color: theme.ink }}
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-            </a>
-          )}
-          <button
-            type="button"
-            onClick={handleToggleBookmark}
-            disabled={isChapterLocked}
-            aria-label={activeChapterBookmark ? 'حذف نشانک این صفحه' : 'نشانک‌گذاری این صفحه'}
-            aria-pressed={Boolean(activeChapterBookmark)}
-            className="flex h-10 w-10 items-center justify-center rounded-full border transition-colors disabled:opacity-35"
-            style={{
-              borderColor: activeChapterBookmark ? theme.accent : theme.border,
-              backgroundColor: activeChapterBookmark ? theme.accentSoft : 'transparent',
-              color: activeChapterBookmark ? theme.accent : theme.ink,
-            }}
-          >
-            <Bookmark
-              className={`h-4 w-4 ${activeChapterBookmark ? 'fill-current' : ''}`}
-              aria-hidden="true"
-            />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setAppearanceOpen(false);
-              setStudyInitialTab('search');
-              setStudyDrawerOpen(true);
-            }}
-            aria-label="جستجو در متن کتاب"
-            className="flex h-10 w-10 items-center justify-center rounded-full border transition-opacity hover:opacity-80"
-            style={{ borderColor: theme.border, color: theme.ink }}
-          >
-            <Search className="h-4 w-4" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setAppearanceOpen(false);
-              setStudyInitialTab('toc');
-              setStudyDrawerOpen(true);
-            }}
-            aria-label="فهرست فصل‌ها و یادداشت‌ها"
-            className="relative inline-flex h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-bold whitespace-nowrap transition-opacity hover:opacity-80"
-            style={{ borderColor: theme.border, color: theme.ink }}
-          >
-            <List className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>فهرست</span>
-            {studyCount > 0 && (
-              <span
-                className="tabular-fa inline-flex min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-black"
-                style={{ backgroundColor: theme.accent, color: theme.accentInk }}
-              >
-                {toPersianDigits(studyCount)}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setStudyDrawerOpen(false);
-              setAppearanceOpen((prev) => !prev);
-            }}
-            aria-label="تنظیمات فونت، اندازه و رنگ صفحه"
-            aria-expanded={appearanceOpen}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-black whitespace-nowrap transition-colors"
-            style={{
-              borderColor: appearanceOpen ? theme.accent : theme.border,
-              backgroundColor: appearanceOpen ? theme.accent : theme.surfaceElevated,
-              color: appearanceOpen ? theme.accentInk : theme.ink,
-            }}
-          >
-            <Type className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>ظاهر متن</span>
-          </button>
-        </div>
-
-        {/* Hairline Reading Depth Bar (Desktop) */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-[2px]"
-          style={{ backgroundColor: theme.border }}
-        >
-          <div
-            className="h-full transition-[width] duration-150"
-            style={{
-              width: `${overallPercent}%`,
-              backgroundColor: theme.accent,
-            }}
-          />
-        </div>
-      </header>
+        onToggleBookmark={handleToggleBookmark}
+        onClose={onClose}
+      />
 
       {/* Main Reading Stage */}
       <div
@@ -1454,65 +1155,14 @@ export function BookReaderModal({
 
           {/* LOCKED CHAPTER PAYWALL CARD */}
           {isChapterLocked ? (
-            <div
-              className="my-6 rounded-2xl border p-6 text-center md:p-10"
-              style={{
-                borderColor: theme.border,
-                backgroundColor: theme.surface,
-              }}
-            >
-              <div
-                className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border"
-                style={{ borderColor: theme.border, color: theme.accent }}
-              >
-                <Lock className="h-6 w-6" aria-hidden="true" />
-              </div>
-              <h3 className="font-disp mt-4 text-3xl leading-snug" style={{ color: theme.ink }}>
-                ادامهٔ کتاب در نسخهٔ کامل در دسترس است.
-              </h3>
-              <p
-                className="mx-auto mt-2.5 max-w-md text-sm leading-7"
-                style={{ color: theme.muted }}
-              >
-                {actualSampleCount === 1
-                  ? 'فصل اول به عنوان نمونه رایگان در اختیارت قرار گرفته است.'
-                  : actualSampleCount > 1
-                    ? `${toPersianDigits(actualSampleCount)} فصل اول به عنوان نمونه رایگان در اختیارت قرار گرفته‌اند.`
-                    : 'بخش نمونه رایگان در اختیارت قرار گرفته است.'}{' '}
-                با تکمیل سفارش، تمام {toPersianDigits(chapters.length)} فصل «{book.titleFa}» همراه با
-                تمرین‌های اجرایی و قابلیت یادداشت‌گذاری دائمی بلافاصله همین‌جا باز می‌شوند.
-              </p>
-
-              <div
-                className="mx-auto mt-6 flex max-w-sm items-center justify-between rounded-xl border px-4 py-3 text-xs"
-                style={{ borderColor: theme.border, backgroundColor: theme.bg }}
-              >
-                <span style={{ color: theme.muted }}>نسخهٔ کامل کتابخوان</span>
-                <span className="tabular-fa text-base font-black" style={{ color: theme.ink }}>
-                  {formatToman(book.priceToman)} تومان
-                </span>
-              </div>
-
-              <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={() => onUnlockCheckout(book)}
-                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-6 text-sm font-black transition-opacity hover:opacity-90 sm:w-auto"
-                  style={{ backgroundColor: theme.accent, color: theme.accentInk }}
-                >
-                  <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>افزودن به سبد و باز کردن کتاب کامل</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateToChapter(chapters[0].id, 0)}
-                  className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full border px-5 text-xs font-bold transition-opacity hover:opacity-80 sm:w-auto"
-                  style={{ borderColor: theme.border, color: theme.ink }}
-                >
-                  بازگشت به فصل‌های نمونه
-                </button>
-              </div>
-            </div>
+            <ReaderPaywallCard
+              book={book}
+              totalChapters={chapters.length}
+              actualSampleCount={actualSampleCount}
+              theme={theme}
+              onUnlockCheckout={onUnlockCheckout}
+              onBackToSample={() => navigateToChapter(chapters[0].id, 0)}
+            />
           ) : (
             /* UNLOCKED PROSE CONTENT (SCROLL OR CURRENT PAGE) */
             <div className="reader-prose">
@@ -1587,556 +1237,81 @@ export function BookReaderModal({
         </article>
       </div>
 
-      {/* MOBILE MINIMAL FOOTER (Thin progress line + hanging crimson bookmark ribbon + < ۳ از ۲۴ >) */}
-      <footer
-        className="relative z-20 shrink-0 px-7 pt-2 md:hidden"
-        style={{
-          backgroundColor: theme.bg,
-          color: theme.ink,
-          paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
+      <ReaderFooterBars
+        layoutMode={prefs.layoutMode}
+        activeChapterIdx={activeChapterIdx}
+        totalChapters={chapters.length}
+        clampedPageIndex={clampedPageIndex}
+        totalChapterPages={totalChapterPages}
+        overallPercent={overallPercent}
+        isChapterLocked={isChapterLocked}
+        hasActiveBookmark={Boolean(activeChapterBookmark)}
+        theme={theme}
+        onPrevPageOrChapter={handlePrevPageOrChapter}
+        onNextPageOrChapter={handleNextPageOrChapter}
+        onNavigateRelativeChapter={(delta) => {
+          const targetIdx = activeChapterIdx + delta;
+          if (targetIdx >= 0 && targetIdx < chapters.length) {
+            navigateToChapter(chapters[targetIdx].id, 0);
+          }
         }}
-      >
-        {/* Hairline Progress Track + Hanging Bookmark Ribbon */}
-        <div className="relative pt-1 pb-2">
-          <div
-            className="relative h-[2px] w-full rounded-full"
-            style={{ backgroundColor: theme.border }}
-          >
-            <div
-              className="absolute top-0 right-0 h-full rounded-full transition-[width] duration-200"
-              style={{
-                width: `${Math.max(2, overallPercent)}%`,
-                backgroundColor: theme.isDark ? theme.accent : '#8C857B',
-              }}
-            />
-          </div>
-
-          {/* Interactive Range Scrubber overlaid seamlessly on track (Paged mode — active chapter pages) */}
-          {prefs.layoutMode === 'paged' && totalChapterPages > 1 && (
-            <input
-              type="range"
-              min={1}
-              max={totalChapterPages}
-              step={1}
-              value={clampedPageIndex + 1}
-              aria-label="جست‌وجوی سریع صفحه در این فصل"
-              onChange={(e) => handleJumpToChapterPage(Number(e.target.value))}
-              className="absolute inset-x-0 -top-2 h-6 w-full cursor-pointer opacity-0"
-            />
-          )}
-
-          {/* Crisp Hanging Bookmark Ribbon at Reading Anchor */}
-          <button
-            type="button"
-            onClick={handleToggleBookmark}
-            disabled={isChapterLocked}
-            aria-label={activeChapterBookmark ? 'حذف نشانک این صفحه' : 'نشانک‌گذاری این صفحه'}
-            aria-pressed={Boolean(activeChapterBookmark)}
-            className="absolute top-[3px] flex h-10 w-10 items-start justify-center pt-0.5 transition-transform active:scale-90 disabled:opacity-35"
-            style={{
-              right: `${Math.min(
-                94,
-                Math.max(2, overallPercent * 0.92)
-              )}%`,
-              transform: 'translateX(50%)',
-            }}
-          >
-            <svg
-              viewBox="0 0 14 20"
-              className="h-4 w-3 drop-shadow-xs"
-              aria-hidden="true"
-            >
-              <path
-                d="M1 0h12v19l-6-4.5L1 19V0z"
-                fill="#D92D20"
-                fillOpacity={activeChapterBookmark ? 1 : 0.85}
-              />
-            </svg>
-          </button>
-        </div>
-
-        {/* Centered Minimal Page / Chapter Counter with Chevrons: › ۳ از ۲۴ ‹ */}
-        <div className="mt-1 flex items-center justify-center gap-4">
-          <button
-            type="button"
-            onClick={() => {
-              if (prefs.layoutMode === 'paged') {
-                handlePrevPageOrChapter();
-              } else if (activeChapterIdx > 0) {
-                navigateToChapter(chapters[activeChapterIdx - 1].id, 0);
-              }
-            }}
-            disabled={
-              prefs.layoutMode === 'paged'
-                ? activeChapterIdx === 0 && clampedPageIndex === 0
-                : activeChapterIdx === 0
-            }
-            aria-label={prefs.layoutMode === 'paged' ? 'صفحه قبلی' : 'فصل قبلی'}
-            className="flex h-11 w-11 items-center justify-center rounded-full transition-opacity active:opacity-60 disabled:opacity-25"
-            style={{ color: theme.ink }}
-          >
-            <ChevronRight className="h-[18px] w-[18px] stroke-[2]" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setAppearanceOpen(false);
-              setStudyInitialTab('toc');
-              setStudyDrawerOpen(true);
-            }}
-            className="tabular-fa min-h-[44px] min-w-[84px] text-center text-[15px] font-medium tracking-tight"
-            style={{ color: theme.ink }}
-          >
-            {prefs.layoutMode === 'paged' ? (
-              <>
-                {toPersianDigits(clampedPageIndex + 1)} از {toPersianDigits(totalChapterPages)}
-              </>
-            ) : (
-              <>
-                {toPersianDigits(activeChapterIdx + 1)} از {toPersianDigits(chapters.length)}
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (prefs.layoutMode === 'paged') {
-                handleNextPageOrChapter();
-              } else if (activeChapterIdx < chapters.length - 1) {
-                navigateToChapter(chapters[activeChapterIdx + 1].id, 0);
-              }
-            }}
-            disabled={
-              prefs.layoutMode === 'paged'
-                ? activeChapterIdx === chapters.length - 1 &&
-                  clampedPageIndex >= chapterPages.length - 1
-                : activeChapterIdx === chapters.length - 1
-            }
-            aria-label={prefs.layoutMode === 'paged' ? 'صفحه بعدی' : 'فصل بعدی'}
-            className="flex h-11 w-11 items-center justify-center rounded-full transition-opacity active:opacity-60 disabled:opacity-25"
-            style={{ color: theme.ink }}
-          >
-            <ChevronLeft className="h-[18px] w-[18px] stroke-[2]" aria-hidden="true" />
-          </button>
-        </div>
-      </footer>
-
-      {/* DESKTOP BOTTOM BAR: Paged Navigation Controls OR Compact Scroll Status */}
-      <footer
-        className="relative z-20 hidden shrink-0 border-t px-6 py-2.5 md:block"
-        style={{
-          backgroundColor: theme.surface,
-          borderColor: theme.border,
-          color: theme.ink,
+        onJumpToChapterPage={handleJumpToChapterPage}
+        onToggleBookmark={handleToggleBookmark}
+        onOpenToc={() => {
+          setAppearanceOpen(false);
+          setStudyInitialTab('toc');
+          setStudyDrawerOpen(true);
         }}
-      >
-        {prefs.layoutMode === 'paged' && !isChapterLocked ? (
-          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={handlePrevPageOrChapter}
-              disabled={activeChapterIdx === 0 && clampedPageIndex === 0}
-              aria-label="صفحه قبلی"
-              className="inline-flex min-h-[42px] shrink-0 items-center gap-1 rounded-full border px-3.5 text-xs font-bold transition-opacity disabled:opacity-30"
-              style={{ borderColor: theme.border, color: theme.ink }}
-            >
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              <span>صفحه قبل</span>
-            </button>
+        onToggleLayoutMode={() =>
+          onChangePrefs({
+            ...prefs,
+            layoutMode: prefs.layoutMode === 'scroll' ? 'paged' : 'scroll',
+          })
+        }
+      />
 
-            <div className="flex flex-1 flex-col items-center gap-1">
-              <div
-                className="tabular-fa flex items-center gap-2 text-xs font-bold"
-                style={{ color: theme.muted }}
-              >
-                <span>
-                  صفحه {toPersianDigits(clampedPageIndex + 1)} از {toPersianDigits(totalChapterPages)}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  فصل {toPersianDigits(activeChapterIdx + 1)} از {toPersianDigits(chapters.length)}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>کل کتاب {toPersianDigits(overallPercent)}٪</span>
-              </div>
-              {totalChapterPages > 1 && (
-                <input
-                  type="range"
-                  min={1}
-                  max={totalChapterPages}
-                  step={1}
-                  value={clampedPageIndex + 1}
-                  aria-label="جست‌وجوی سریع صفحه در این فصل"
-                  onChange={(e) => handleJumpToChapterPage(Number(e.target.value))}
-                  className="h-1.5 w-full max-w-[260px] cursor-pointer"
-                  style={{ accentColor: theme.accent }}
-                />
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleNextPageOrChapter}
-              disabled={
-                activeChapterIdx === chapters.length - 1 &&
-                clampedPageIndex >= chapterPages.length - 1
-              }
-              aria-label="صفحه بعدی"
-              className="inline-flex min-h-[42px] shrink-0 items-center gap-1 rounded-full px-3.5 text-xs font-black transition-opacity disabled:opacity-30"
-              style={{ backgroundColor: theme.accent, color: theme.accentInk }}
-            >
-              <span>صفحه بعد</span>
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        ) : (
-          <div
-            className="mx-auto flex max-w-3xl items-center justify-between gap-3 text-xs"
-            style={{ color: theme.muted }}
-          >
-            <span className="tabular-fa font-bold">
-              پیشرفت کل کتاب: {toPersianDigits(overallPercent)}٪
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                onChangePrefs({
-                  ...prefs,
-                  layoutMode: prefs.layoutMode === 'scroll' ? 'paged' : 'scroll',
-                })
-              }
-              className="inline-flex min-h-[36px] items-center gap-1.5 font-bold underline underline-offset-4 transition-opacity hover:opacity-80"
-              style={{ color: theme.ink }}
-            >
-              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {prefs.layoutMode === 'scroll' ? 'تغییر به صفحه‌بندی کتابی' : 'تغییر به اسکرول پیوسته'}
-              </span>
-            </button>
-          </div>
-        )}
-      </footer>
-
-      {/* Floating Composer for New Highlight + Personal Note */}
-      {pendingAnnotation && (
-        <div
-          role="dialog"
-          aria-label="افزودن هایلایت و یادداشت"
-          className="fixed inset-x-4 bottom-20 z-30 mx-auto max-w-lg rounded-2xl border p-4 shadow-2xl md:bottom-20"
-          style={{
-            backgroundColor: theme.surface,
-            borderColor: theme.accent,
-            color: theme.ink,
-          }}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <p className="line-clamp-2 text-xs leading-relaxed" style={{ color: theme.muted }}>
-              «{pendingAnnotation.quoteFa}»
-            </p>
-            <button
-              type="button"
-              onClick={() => setPendingAnnotation(null)}
-              aria-label="بستن پنجره هایلایت"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
-              style={{ color: theme.muted }}
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          {/* 4 Swatch Buttons */}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              {SWATCH_ORDER.map((colorId) => {
-                const swatch = HIGHLIGHT_COLORS[colorId];
-                const selected = pendingColor === colorId;
-                return (
-                  <button
-                    key={colorId}
-                    type="button"
-                    onClick={() => setPendingColor(colorId)}
-                    aria-label={`رنگ هایلایت ${swatch.labelFa}`}
-                    aria-pressed={selected}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border-2 transition-transform active:scale-95"
-                    style={{
-                      backgroundColor: swatch.swatch,
-                      borderColor: selected ? theme.ink : 'transparent',
-                    }}
-                  >
-                    {selected && <Check className="h-4 w-4 text-[#080808]" aria-hidden="true" />}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => handleSavePendingAnnotation(pendingColor)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-xs font-black"
-              style={{ backgroundColor: theme.accent, color: theme.accentInk }}
-            >
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>ذخیره هایلایت</span>
-            </button>
-          </div>
-
-          <textarea
-            rows={2}
-            value={pendingNote}
-            onChange={(e) => setPendingNote(e.target.value)}
-            placeholder="یادداشت شخصی روی این بخش (اختیاری)..."
-            className="mt-3 w-full rounded-xl border p-2.5 text-xs leading-relaxed focus:outline-none"
-            style={{
-              backgroundColor: theme.bg,
-              borderColor: theme.border,
-              color: theme.ink,
-            }}
-          />
-        </div>
-      )}
-
-      {/* Existing Highlight Inspector / Editor */}
-      {activeHighlight && (
-        <div
-          role="dialog"
-          aria-label="ویرایش هایلایت و یادداشت"
-          className="fixed inset-x-4 bottom-20 z-30 mx-auto max-w-lg rounded-2xl border p-4 shadow-2xl"
-          style={{
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            color: theme.ink,
-          }}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <p className="line-clamp-2 text-xs leading-relaxed" style={{ color: theme.muted }}>
-              «{activeHighlight.quoteFa}»
-            </p>
-            <button
-              type="button"
-              onClick={() => setActiveHighlight(null)}
-              aria-label="بستن ویرایش هایلایت"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
-              style={{ color: theme.muted }}
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="mt-3 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              {SWATCH_ORDER.map((colorId) => {
-                const swatch = HIGHLIGHT_COLORS[colorId];
-                const selected = activeHighlight.color === colorId;
-                return (
-                  <button
-                    key={colorId}
-                    type="button"
-                    onClick={() => {
-                      onUpdateHighlight(activeHighlight.id, { color: colorId });
-                      setActiveHighlight({ ...activeHighlight, color: colorId });
-                    }}
-                    aria-label={`تغییر رنگ به ${swatch.labelFa}`}
-                    className="flex h-8 w-8 items-center justify-center rounded-full border-2"
-                    style={{
-                      backgroundColor: swatch.swatch,
-                      borderColor: selected ? theme.ink : 'transparent',
-                    }}
-                  >
-                    {selected && <Check className="h-3.5 w-3.5 text-[#080808]" aria-hidden="true" />}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                onRemoveHighlight(activeHighlight.id);
-                setActiveHighlight(null);
-                setReaderToast('هایلایت حذف شد.');
-              }}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-rose-400 hover:opacity-80"
-            >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>حذف</span>
-            </button>
-          </div>
-
-          <textarea
-            rows={2}
-            value={activeHighlightNoteDraft}
-            onChange={(e) => setActiveHighlightNoteDraft(e.target.value)}
-            placeholder="یادداشت شخصی..."
-            className="mt-3 w-full rounded-xl border p-2.5 text-xs leading-relaxed focus:outline-none"
-            style={{
-              backgroundColor: theme.bg,
-              borderColor: theme.border,
-              color: theme.ink,
-            }}
-          />
-
-          <div className="mt-2.5 flex justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                onUpdateHighlight(activeHighlight.id, {
-                  noteFa: activeHighlightNoteDraft.trim(),
-                });
-                setActiveHighlight(null);
-                setReaderToast('یادداشت به‌روزرسانی شد.');
-              }}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-4 text-xs font-black"
-              style={{ backgroundColor: theme.accent, color: theme.accentInk }}
-            >
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>ذخیره تغییرات</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Accessible Footnote / Endnote Popover */}
-      {activeNotePopover && (() => {
-        const activeNote = notesById.get(activeNotePopover.noteId);
-        if (!activeNote) return null;
-        const markerLabel = formatNoteMarkerLabel(activeNote);
-        return (
-          <div
-            role="dialog"
-            aria-modal="false"
-            aria-label={`پانوشت ${markerLabel}`}
-            className="fixed inset-x-4 bottom-20 z-30 mx-auto max-w-lg rounded-2xl border p-4 shadow-2xl md:bottom-16"
-            style={{
-              backgroundColor: theme.surface,
-              borderColor: theme.accent,
-              color: theme.ink,
-            }}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <span
-                  className="inline-flex min-h-[26px] min-w-[26px] shrink-0 items-center justify-center rounded-lg px-2 text-xs font-black"
-                  style={{ backgroundColor: theme.accent, color: theme.accentInk }}
-                >
-                  <bdi dir={activeNote.numberingSystem === 'latin' ? 'ltr' : 'rtl'}>
-                    {markerLabel}
-                  </bdi>
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold" style={{ color: theme.muted }}>
-                    {activeNote.kind === 'endnote' ? 'پی‌نوشت' : 'پانوشت'}
-                  </p>
-                  {activeNote.titleFa && (
-                    <h4 className="truncate text-xs font-black" style={{ color: theme.ink }}>
-                      {activeNote.titleFa}
-                    </h4>
-                  )}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveNotePopover(null)}
-                aria-label="بستن پانوشت"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-opacity hover:opacity-80"
-                style={{ borderColor: theme.border, color: theme.muted }}
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div
-              className="mt-3 max-h-[38vh] space-y-2.5 overflow-y-auto overscroll-contain text-xs leading-7 md:text-sm md:leading-7"
-              style={{ color: theme.ink }}
-            >
-              {activeNote.paragraphsFa.map((para, pIdx) => (
-                <p key={`${activeNote.id}-pop-${pIdx}`}>
-                  {splitMixedDirectionRuns(para).map((run, rIdx) =>
-                    run.isLtr ? (
-                      <bdi
-                        key={`${activeNote.id}-pop-${pIdx}-ltr-${rIdx}`}
-                        dir="ltr"
-                        className="font-en inline"
-                        style={{ unicodeBidi: 'isolate' }}
-                      >
-                        {run.text}
-                      </bdi>
-                    ) : (
-                      <Fragment key={`${activeNote.id}-pop-${pIdx}-rtl-${rIdx}`}>
-                        {run.text}
-                      </Fragment>
-                    )
-                  )}
-                </p>
-              ))}
-            </div>
-
-            <div
-              className="mt-3.5 flex items-center justify-between gap-2 border-t pt-3"
-              style={{ borderColor: theme.border }}
-            >
-              <button
-                type="button"
-                onClick={handleOpenFullEndnote}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition-opacity hover:opacity-85"
-                style={{
-                  borderColor: theme.border,
-                  backgroundColor: theme.surfaceElevated,
-                  color: theme.ink,
-                }}
-              >
-                <BookMarked className="h-3.5 w-3.5 shrink-0" style={{ color: theme.accent }} aria-hidden="true" />
-                <span>مشاهده در بخش پانوشت‌ها</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveNotePopover(null)}
-                className="inline-flex min-h-[38px] items-center rounded-full px-3.5 text-xs font-bold"
-                style={{ color: theme.muted }}
-              >
-                بستن
-              </button>
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* Floating Return-to-Original-Reading-Position Action (when navigated to an endnotes chapter) */}
-      {noteReturnOrigin && !studyDrawerOpen && !activeNotePopover && activeChapter.id !== noteReturnOrigin.chapterId && (
-        <div className="fixed bottom-16 left-1/2 z-30 -translate-x-1/2 md:bottom-14">
-          <button
-            type="button"
-            onClick={handleReturnToNoteOrigin}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-full border px-4 text-xs font-black shadow-xl transition-transform hover:scale-[1.02]"
-            style={{
-              backgroundColor: theme.accent,
-              borderColor: theme.accent,
-              color: theme.accentInk,
-            }}
-          >
-            <CornerUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>بازگشت به متن اصلی (پانوشت {noteReturnOrigin.noteLabelFa})</span>
-          </button>
-        </div>
-      )}
-
-      {/* Subtle Reader Status Toast */}
-      {readerToast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-16 left-1/2 z-30 -translate-x-1/2 rounded-full border px-4 py-2 text-xs font-bold shadow-lg"
-          style={{
-            backgroundColor: theme.surfaceElevated,
-            borderColor: theme.accent,
-            color: theme.ink,
-          }}
-        >
-          {readerToast}
-        </div>
-      )}
+      <ReaderAnnotationOverlays
+        theme={theme}
+        pendingAnnotation={pendingAnnotation}
+        pendingColor={pendingColor}
+        pendingNote={pendingNote}
+        activeHighlight={activeHighlight}
+        activeHighlightNoteDraft={activeHighlightNoteDraft}
+        activeNotePopover={activeNotePopover}
+        notesById={notesById}
+        noteReturnOrigin={noteReturnOrigin}
+        activeChapterId={activeChapter.id}
+        studyDrawerOpen={studyDrawerOpen}
+        readerToast={readerToast}
+        onChangePendingColor={setPendingColor}
+        onChangePendingNote={setPendingNote}
+        onSavePendingAnnotation={handleSavePendingAnnotation}
+        onClosePendingAnnotation={() => setPendingAnnotation(null)}
+        onUpdateActiveHighlightColor={(colorId) => {
+          if (!activeHighlight) return;
+          onUpdateHighlight(activeHighlight.id, { color: colorId });
+          setActiveHighlight({ ...activeHighlight, color: colorId });
+        }}
+        onChangeActiveHighlightNoteDraft={setActiveHighlightNoteDraft}
+        onSaveActiveHighlightNote={() => {
+          if (!activeHighlight) return;
+          onUpdateHighlight(activeHighlight.id, {
+            noteFa: activeHighlightNoteDraft.trim(),
+          });
+          setActiveHighlight(null);
+          setReaderToast('یادداشت به‌روزرسانی شد.');
+        }}
+        onDeleteActiveHighlight={() => {
+          if (!activeHighlight) return;
+          onRemoveHighlight(activeHighlight.id);
+          setActiveHighlight(null);
+          setReaderToast('هایلایت حذف شد.');
+        }}
+        onCloseActiveHighlight={() => setActiveHighlight(null)}
+        onOpenFullEndnote={handleOpenFullEndnote}
+        onCloseNotePopover={() => setActiveNotePopover(null)}
+        onReturnToNoteOrigin={handleReturnToNoteOrigin}
+      />
 
       {/* Appearance Popover / Sheet */}
       <ReaderAppearancePanel

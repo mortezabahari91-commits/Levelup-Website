@@ -114,10 +114,10 @@ test('staged PDFs and internal production artifacts are kept outside public/', (
   const publicAistudioFiles = fs.readdirSync('public/assets/aistudio');
   assert.equal(
     publicAistudioFiles.length,
-    6,
-    `Expected only 6 active speaker portraits in public/assets/aistudio, found ${publicAistudioFiles.length}`
+    7,
+    `Expected 7 active speaker WebP portraits/logo in public/assets/aistudio, found ${publicAistudioFiles.length}`
   );
   for (const file of publicAistudioFiles) {
-    assert.ok(file.endsWith('.png'), `Non-portrait file found in public/assets/aistudio: ${file}`);
+    assert.ok(file.endsWith('.webp'), `Non-WebP file found in public/assets/aistudio: ${file}`);
   }
 });

@@ -128,13 +128,14 @@ test('resolveAnchorPageIndex preserves reader position across font-size and view
   const midPageIdx = Math.floor(initialPages.length / 2);
   const anchor = extractReadingAnchorFromPage(chapter.id, initialPages, midPageIdx);
   assert.ok(anchor !== null);
+  const anchorBlockId = anchor.blockId;
 
   // Increase font size from 18px -> 24px (more pages, anchor block shifts to a later page)
   const largerPages = paginateChapterBlocks(chapter.blocks, { ...BASE_OPTS, fontSizePx: 24 });
   assert.ok(largerPages.length > initialPages.length);
   const resolvedLargerIdx = resolveAnchorPageIndex(largerPages, anchor);
   assert.ok(
-    largerPages[resolvedLargerIdx].blocks.some((b) => b.id === anchor.blockId),
+    largerPages[resolvedLargerIdx].blocks.some((b) => b.id === anchorBlockId),
     'Resolved page after font-size increase must contain the anchor block'
   );
 
@@ -150,7 +151,7 @@ test('resolveAnchorPageIndex preserves reader position across font-size and view
   assert.ok(desktopPages.length < initialPages.length);
   const resolvedDesktopIdx = resolveAnchorPageIndex(desktopPages, anchor);
   assert.ok(
-    desktopPages[resolvedDesktopIdx].blocks.some((b) => b.id === anchor.blockId),
+    desktopPages[resolvedDesktopIdx].blocks.some((b) => b.id === anchorBlockId),
     'Resolved page after viewport resize must contain the anchor block'
   );
 });
