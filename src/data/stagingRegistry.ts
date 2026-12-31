@@ -59,7 +59,12 @@ export const IS_STAGING_REGISTRY_ACTIVE: boolean =
 export const STAGED_SPEAKERS: Speaker[] = [];
 
 export const STAGED_PRODUCTS: Product[] = IS_STAGING_REGISTRY_ACTIVE
-  ? [creativityAndProblemSolvingProduct]
+  ? [
+      {
+        ...creativityAndProblemSolvingProduct,
+        coverImageUrl: rewriteStagedUrl(creativityAndProblemSolvingProduct.coverImageUrl),
+      },
+    ]
   : [];
 
 export const STAGING_BOOK_LOADERS: Record<string, StagedBookLoader> = IS_STAGING_REGISTRY_ACTIVE

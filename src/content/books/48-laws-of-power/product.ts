@@ -22,4 +22,5 @@ export const product: Product = {
   curationNoteFa:
     'نویسندگان: رابرت گرین و یوست الفرز · ترجمه: فرناز کامیار · نشر هورمزد · نسخهٔ کامل آنلاین همراه با فایل PDF قابل دانلود.',
   accentStyle: 'obsidian',
+  coverImageUrl: '/assets/books/48-laws-of-power/cover.webp',
 };

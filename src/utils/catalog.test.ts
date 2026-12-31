@@ -145,6 +145,28 @@ test('filterProducts filters by speaker, format, normalized Persian search query
     sortBy: 'price-desc',
   });
   assert.deepEqual(sortedDesc.map((p) => p.id), ['p2', 'p1', 'p3']);
+
+  const withFreeBook: Product[] = [
+    ...SAMPLE_PRODUCTS,
+    { ...SAMPLE_PRODUCTS[0], id: 'p-free', priceToman: 0, featured: false },
+  ];
+  const onlyFree = filterProducts(withFreeBook, {
+    speakerId: 'all',
+    format: 'all',
+    access: 'free',
+    query: '',
+    sortBy: 'featured',
+  });
+  assert.deepEqual(onlyFree.map((p) => p.id), ['p-free']);
+
+  const onlyPaid = filterProducts(withFreeBook, {
+    speakerId: 'all',
+    format: 'all',
+    access: 'paid',
+    query: '',
+    sortBy: 'featured',
+  });
+  assert.deepEqual(onlyPaid.map((p) => p.id), ['p1', 'p2', 'p3']);
 });
 
 test('cart state transitions, clamping, and totals', () => {

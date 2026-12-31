@@ -8,6 +8,7 @@ import {
   getSpeakerBySlug,
   type ClipItem,
   type Product,
+  type ProductFormat,
 } from './data/catalog';
 import {
   addToCart,
@@ -17,6 +18,7 @@ import {
   sanitizeStoredCart,
   sanitizeStoredOrders,
   updateCartQty,
+  type AccessFilter,
   type CartItem,
   type CatalogFilterState,
   type OrderRecord,
@@ -32,6 +34,7 @@ import { CartDrawer } from './components/CartDrawer';
 import { ClipModal } from './components/ClipModal';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { LibraryDrawer } from './components/LibraryDrawer';
+import { QuickSearchModal } from './components/QuickSearchModal';
 import { BookReaderModal } from './components/reader/BookReaderModal';
 import { READABLE_BOOK_IDS } from './data/books';
 import {
@@ -55,6 +58,7 @@ const READER_ANNOTATIONS_KEY = 'lu_reader_annotations';
 const DEFAULT_FILTER: CatalogFilterState = {
   speakerId: 'all',
   format: 'all',
+  access: 'all',
   query: '',
   sortBy: 'featured',
 };
@@ -155,6 +159,7 @@ export function App() {
   const [activeReaderBook, setActiveReaderBook] = useState<Product | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+  const [quickSearchOpen, setQuickSearchOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<string>('opening');
 
@@ -243,23 +248,45 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [reducedMotion]);
 
-  // Global Escape handler for modals and drawers (BookReaderModal handles its own Escape)
+  // Global Escape & Quick Search shortcuts (Ctrl+K / Cmd+K / '/')
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || activeReaderBook) return;
-      if (cartOpen) setCartOpen(false);
-      else if (libraryOpen) setLibraryOpen(false);
-      else if (selectedProduct) setSelectedProduct(null);
-      else if (selectedClip) setSelectedClip(null);
+      if (e.key === 'Escape') {
+        if (activeReaderBook) return;
+        if (quickSearchOpen) setQuickSearchOpen(false);
+        else if (cartOpen) setCartOpen(false);
+        else if (libraryOpen) setLibraryOpen(false);
+        else if (selectedProduct) setSelectedProduct(null);
+        else if (selectedClip) setSelectedClip(null);
+        return;
+      }
+
+      if (activeReaderBook) return;
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setQuickSearchOpen((prev) => !prev);
+      } else if (e.key === '/' && !isTyping && !cartOpen && !libraryOpen && !selectedProduct && !selectedClip) {
+        e.preventDefault();
+        setQuickSearchOpen(true);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeReaderBook, cartOpen, libraryOpen, selectedProduct, selectedClip]);
+  }, [activeReaderBook, quickSearchOpen, cartOpen, libraryOpen, selectedProduct, selectedClip]);
 
   // Lock background page scroll while any modal or slide-over drawer is open
   const hasOverlayOpen =
     cartOpen ||
     libraryOpen ||
+    quickSearchOpen ||
     Boolean(selectedProduct) ||
     Boolean(selectedClip) ||
     Boolean(activeReaderBook);
@@ -318,9 +345,56 @@ export function App() {
     return ids;
   }, [orders]);
 
-  const firstPublishedBook = useMemo(
-    () => getProductById('financial-independence'),
+  const featuredHeroBooks = useMemo(() => {
+    const preferredIds = [
+      '48-laws-of-power',
+      'eat-that-frog',
+      'financial-independence',
+      'business-leadership',
+      'tracy-12-step-goal-setting',
+    ];
+    const picked: Product[] = [];
+    for (const id of preferredIds) {
+      const prod = getProductById(id);
+      if (prod && READABLE_BOOK_IDS.has(prod.id)) {
+        picked.push(prod);
+      }
+    }
+    if (picked.length === 0) {
+      return PRODUCTS.filter(
+        (p) => p.format === 'book' && p.priceToman === 0 && READABLE_BOOK_IDS.has(p.id)
+      );
+    }
+    return picked;
+  }, []);
+
+  const formatCounts = useMemo(
+    () => ({
+      book: PRODUCTS.filter((p) => p.format === 'book').length,
+      course: PRODUCTS.filter((p) => p.format === 'course').length,
+      audio: PRODUCTS.filter((p) => p.format === 'audio').length,
+      freeBooks: PRODUCTS.filter(
+        (p) => p.format === 'book' && p.priceToman === 0 && READABLE_BOOK_IDS.has(p.id)
+      ).length,
+    }),
     []
+  );
+
+  const lastReadEntry = useMemo(() => {
+    const entries = Object.values(readerProgress).filter((rec) => {
+      const prod = getProductById(rec.bookId);
+      return Boolean(prod && READABLE_BOOK_IDS.has(rec.bookId));
+    });
+    if (entries.length === 0) return null;
+    entries.sort((a, b) => (b.lastReadAt > a.lastReadAt ? 1 : -1));
+    const latest = entries[0];
+    const book = getProductById(latest.bookId);
+    return book ? { book, progress: latest } : null;
+  }, [readerProgress]);
+
+  const inProgressCount = useMemo(
+    () => Object.keys(readerProgress).filter((id) => READABLE_BOOK_IDS.has(id)).length,
+    [readerProgress]
   );
 
   const cartCount = useMemo(() => calculateCartCount(cart), [cart]);
@@ -352,8 +426,23 @@ export function App() {
         ...prev,
         speakerId,
         format: 'all',
+        access: 'all',
         query: '',
       }));
+      scrollToSection('catalog');
+    },
+    [scrollToSection]
+  );
+
+  const handleSelectCategory = useCallback(
+    (format: ProductFormat | 'all', access: AccessFilter = 'all') => {
+      setCatalogFilter({
+        speakerId: 'all',
+        format,
+        access,
+        query: '',
+        sortBy: 'featured',
+      });
       scrollToSection('catalog');
     },
     [scrollToSection]
@@ -474,8 +563,11 @@ export function App() {
 
       <TopBar
         cartCount={cartCount}
+        activeSection={activeSection}
+        inProgressCount={inProgressCount}
         onOpenCart={handleOpenCart}
         onOpenLibrary={handleOpenLibrary}
+        onOpenQuickSearch={() => setQuickSearchOpen(true)}
         onNavigate={scrollToSection}
       />
 
@@ -484,10 +576,14 @@ export function App() {
           speakerCount={SPEAKERS.length}
           productCount={PRODUCTS.length}
           reducedMotion={reducedMotion}
-          publishedBookTitle={firstPublishedBook?.titleFa}
-          onReadPublishedBook={
-            firstPublishedBook ? () => handleOpenReader(firstPublishedBook) : undefined
-          }
+          featuredBooks={featuredHeroBooks}
+          speakers={SPEAKERS}
+          formatCounts={formatCounts}
+          lastReadBook={lastReadEntry?.book}
+          lastReadProgress={lastReadEntry?.progress}
+          onSelectCategory={handleSelectCategory}
+          onOpenProduct={setSelectedProduct}
+          onOpenReader={handleOpenReader}
           onExploreSpeakers={() => scrollToSection('speakers')}
           onExploreCatalog={() => scrollToSection('catalog')}
         />
@@ -496,9 +592,12 @@ export function App() {
           speakers={SPEAKERS}
           products={PRODUCTS}
           activeSpeaker={activeSpeaker}
+          unlockedBookIds={unlockedBookIds}
           reducedMotion={reducedMotion}
           onSelectSpeaker={handleSelectSpeaker}
           onFilterCatalogBySpeaker={handleFilterCatalogBySpeaker}
+          onOpenProduct={setSelectedProduct}
+          onOpenReader={handleOpenReader}
         />
 
         <CatalogHub
@@ -507,6 +606,7 @@ export function App() {
           filter={catalogFilter}
           unlockedBookIds={unlockedBookIds}
           progressMap={readerProgress}
+          reducedMotion={reducedMotion}
           onChangeFilter={setCatalogFilter}
           onResetFilter={() => setCatalogFilter(DEFAULT_FILTER)}
           onOpenProduct={setSelectedProduct}
@@ -675,12 +775,26 @@ export function App() {
         onOpenLibrary={handleOpenLibrary}
       />
 
+      <QuickSearchModal
+        open={quickSearchOpen}
+        products={PRODUCTS}
+        speakers={SPEAKERS}
+        clips={CLIPS}
+        unlockedBookIds={unlockedBookIds}
+        onClose={() => setQuickSearchOpen(false)}
+        onOpenProduct={setSelectedProduct}
+        onOpenReader={handleOpenReader}
+        onSelectSpeaker={handleSelectSpeaker}
+        onOpenClip={setSelectedClip}
+        onSelectCategory={handleSelectCategory}
+      />
+
       {/* Non-intrusive live toast on cart add (suppressed when cart drawer or reader is open) */}
       {toastMsg && !cartOpen && !activeReaderBook && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-x-4 bottom-20 z-50 flex items-center justify-between gap-3 rounded-2xl border border-[#FFD400]/55 bg-[#121210]/95 px-4 py-1 text-xs font-bold text-[#ecebe6] shadow-xl backdrop-blur-md md:inset-x-auto md:right-5 md:bottom-5 md:justify-start md:rounded-full md:px-5"
+          className="fixed inset-x-4 bottom-20 z-50 flex items-center justify-between gap-3 rounded-xl border border-[#FFD400]/55 bg-[#121210]/90 px-4 py-1 text-xs font-bold text-[#ecebe6] shadow-xl backdrop-blur-md md:inset-x-auto md:right-5 md:bottom-5 md:justify-start md:px-5"
         >
           <span className="truncate py-2">{toastMsg}</span>
           <button

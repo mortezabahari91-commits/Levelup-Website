@@ -40,6 +40,7 @@ export interface Product {
   featured: boolean;
   curationNoteFa: string;
   accentStyle: 'obsidian' | 'amber' | 'steel';
+  coverImageUrl?: string;
   externalBuyUrl?: string;
   /** Defaults to 'published' when omitted for backward compatibility */
   publicationStatus?: PublicationStatus;
@@ -201,6 +202,7 @@ export const PUBLISHED_PRODUCTS: Product[] = [
     featured: true,
     curationNoteFa: 'نسخهٔ فارسی ویراسته‌شده با راهنمای اجرایی لول‌آپ',
     accentStyle: 'obsidian',
+    coverImageUrl: '/assets/books/goggins-book-1/cover.webp',
   },
   {
     id: 'goggins-audio-1',
@@ -241,6 +243,7 @@ export const PUBLISHED_PRODUCTS: Product[] = [
     featured: true,
     curationNoteFa: 'ترجمه و تدوین اختصاصی برای مخاطب فارسی',
     accentStyle: 'obsidian',
+    coverImageUrl: '/assets/books/jocko-book-1/cover.webp',
   },
   {
     id: 'jocko-course-1',
@@ -281,6 +284,7 @@ export const PUBLISHED_PRODUCTS: Product[] = [
     featured: true,
     curationNoteFa: 'تدوین کلکسیونی فارسی با یادداشت‌های تحلیلی',
     accentStyle: 'amber',
+    coverImageUrl: '/assets/books/bruce-book-1/cover.webp',
   },
   {
     id: 'bruce-audio-1',
@@ -381,6 +385,7 @@ export const PUBLISHED_PRODUCTS: Product[] = [
     featured: true,
     curationNoteFa: 'نوشته و طراحی اختصاصی @levelup.farsi',
     accentStyle: 'obsidian',
+    coverImageUrl: '/assets/books/originals-book-1/cover.webp',
   },
   {
     id: 'originals-audio-1',

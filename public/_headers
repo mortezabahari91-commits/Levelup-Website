@@ -11,6 +11,9 @@
 /assets/aistudio/*
   Cache-Control: public, max-age=86400
 
+/assets/books/*/cover.webp
+  Cache-Control: public, max-age=86400
+
 /assets/books/*/*.pdf
   Content-Type: application/pdf
   Content-Disposition: inline

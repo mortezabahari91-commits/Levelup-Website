@@ -1,26 +1,33 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import gsap from 'gsap';
-import { ArrowDownLeft, Check, Link2 } from 'lucide-react';
+import { ArrowDownLeft, BookOpen, Check, Headphones, Link2, Play } from 'lucide-react';
 import type { Product, Speaker } from '../data/catalog';
-import { toPersianDigits } from '../utils/catalog';
+import { READABLE_BOOK_IDS } from '../data/books';
+import { formatToman, toPersianDigits } from '../utils/catalog';
 import { SpeakerPortrait } from './SpeakerPortrait';
 
 interface SpeakerShowcaseProps {
   speakers: Speaker[];
   products: Product[];
   activeSpeaker: Speaker;
+  unlockedBookIds: Set<string>;
   reducedMotion: boolean;
   onSelectSpeaker: (speakerId: string) => void;
   onFilterCatalogBySpeaker: (speakerId: string) => void;
+  onOpenProduct: (product: Product) => void;
+  onOpenReader: (product: Product) => void;
 }
 
 export function SpeakerShowcase({
   speakers,
   products,
   activeSpeaker,
+  unlockedBookIds,
   reducedMotion,
   onSelectSpeaker,
   onFilterCatalogBySpeaker,
+  onOpenProduct,
+  onOpenReader,
 }: SpeakerShowcaseProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -252,6 +259,72 @@ export function SpeakerShowcase({
                     </span>
                   ))}
                 </p>
+
+                {/* Live Inline Works Shelf for Instant Exploration */}
+                {speakerProducts.length > 0 && (
+                  <div className="stage-anim border-t border-[rgba(236,235,230,0.1)] pt-5">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-[#9a9890]">
+                        آثار برگزیدهٔ {activeSpeaker.nameFa}
+                      </p>
+                      {speakerProducts.length > 3 && (
+                        <button
+                          type="button"
+                          onClick={() => onFilterCatalogBySpeaker(activeSpeaker.id)}
+                          className="text-[11px] font-bold text-[#FFD400] hover:underline"
+                        >
+                          همهٔ {toPersianDigits(speakerProducts.length)} اثر ←
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                      {speakerProducts.slice(0, 3).map((work) => {
+                        const isReadable =
+                          work.format === 'book' && READABLE_BOOK_IDS.has(work.id);
+                        const isUnlocked = isReadable && unlockedBookIds.has(work.id);
+                        const isFree = work.priceToman === 0;
+                        return (
+                          <button
+                            key={work.id}
+                            type="button"
+                            onClick={() =>
+                              isUnlocked ? onOpenReader(work) : onOpenProduct(work)
+                            }
+                            className="group/work flex flex-col justify-between gap-2 rounded-xl border border-[rgba(236,235,230,0.12)] bg-[#141412] p-3 text-right transition-colors hover:border-[#FFD400]/55 hover:bg-[#191916]"
+                          >
+                            <div className="flex items-center justify-between gap-1.5 text-[10px]">
+                              <span className="inline-flex items-center gap-1 font-bold text-[#9a9890]">
+                                {work.format === 'book' && (
+                                  <BookOpen className="h-3 w-3 text-[#FFD400]" aria-hidden="true" />
+                                )}
+                                {work.format === 'course' && (
+                                  <Play className="h-3 w-3 text-[#FFD400]" aria-hidden="true" />
+                                )}
+                                {work.format === 'audio' && (
+                                  <Headphones className="h-3 w-3 text-[#FFD400]" aria-hidden="true" />
+                                )}
+                                <span>{work.formatLabelFa}</span>
+                              </span>
+                              <span
+                                className={`tabular-fa font-bold ${
+                                  isFree ? 'text-[#FFD400]' : 'text-[#ecebe6]/80'
+                                }`}
+                              >
+                                {isFree ? 'رایگان' : `${formatToman(work.priceToman)} ت`}
+                              </span>
+                            </div>
+                            <p className="line-clamp-1 text-xs font-black text-[#ecebe6] group-hover/work:text-[#FFD400]">
+                              {work.titleFa}
+                            </p>
+                            <p className="text-[10px] font-bold text-[#FFD400]/90">
+                              {isUnlocked ? 'شروع مطالعه ←' : 'جزئیات اثر ←'}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Stats & Action Footer */}
@@ -284,7 +357,7 @@ export function SpeakerShowcase({
                   <button
                     type="button"
                     onClick={() => onFilterCatalogBySpeaker(activeSpeaker.id)}
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#FFD400] px-6 py-2.5 text-sm font-black text-[#080808] transition-colors hover:bg-[#ffe040] active:scale-[0.98] sm:min-h-[46px] sm:w-auto"
+                    className="btn-glass-gold inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap px-6 py-2.5 text-sm font-black sm:min-h-[46px] sm:w-auto"
                   >
                     <span>مشاهده آثار {activeSpeaker.nameFa}</span>
                     <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
@@ -293,7 +366,7 @@ export function SpeakerShowcase({
                   <button
                     type="button"
                     onClick={handleCopyLink}
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[rgba(236,235,230,0.2)] px-4 py-2.5 text-xs font-bold text-[#ecebe6] transition-colors hover:border-[#FFD400] hover:text-[#FFD400] active:scale-[0.98] sm:min-h-[46px] sm:w-auto"
+                    className="btn-glass inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap px-4 py-2.5 text-xs font-bold sm:min-h-[46px] sm:w-auto"
                   >
                     {copiedSlug === activeSpeaker.slug ? (
                       <>

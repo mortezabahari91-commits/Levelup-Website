@@ -152,3 +152,360 @@ html.rm *, html.rm *::before, html.rm *::after {
   border-radius: 0.5rem;
 }
 
+/* Tactile Persian Noir Print-House & Cinema Primitives */
+.editorial-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(236, 235, 230, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(236, 235, 230, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.book-cover-3d {
+  position: relative;
+  transform: perspective(900px) rotateY(0deg) translateY(0px);
+  transform-style: preserve-3d;
+  transition:
+    transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 380ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow:
+    -4px 10px 24px rgba(0, 0, 0, 0.55),
+    inset -12px 0 22px rgba(0, 0, 0, 0.48),
+    inset -2px 0 0 rgba(255, 255, 255, 0.14);
+}
+
+.book-cover-3d::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: -5px;
+  width: 5px;
+  border-radius: 2px 0 0 2px;
+  background: repeating-linear-gradient(
+    to right,
+    #d6d2c6 0px,
+    #d6d2c6 1px,
+    #9f9a8d 1px,
+    #9f9a8d 2px
+  );
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.group:hover .book-cover-3d,
+.book-cover-3d:hover {
+  transform: perspective(900px) rotateY(5deg) translateY(-4px);
+  box-shadow:
+    -10px 18px 34px rgba(0, 0, 0, 0.68),
+    0 0 0 1px rgba(255, 212, 0, 0.22),
+    inset -12px 0 22px rgba(0, 0, 0, 0.48),
+    inset -2px 0 0 rgba(255, 255, 255, 0.2);
+}
+
+.vinyl-disc {
+  background:
+    radial-gradient(circle at 50% 50%, #080808 0 6%, #FFD400 6% 24%, #1a1a18 24% 26%, transparent 26%),
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      #141413 0px,
+      #141413 2px,
+      #0a0a09 2px,
+      #0a0a09 4px
+    );
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.group:hover .vinyl-disc {
+  transform: translateX(-18%) rotate(-24deg);
+}
+
+.spotlight-card {
+  position: relative;
+}
+
+.spotlight-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 212, 0, 0.095),
+    transparent 65%
+  );
+  transition: opacity 260ms ease;
+  z-index: 1;
+}
+
+.spotlight-card:hover::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-cover-3d,
+  .group:hover .book-cover-3d,
+  .book-cover-3d:hover,
+  .vinyl-disc,
+  .group:hover .vinyl-disc {
+    transform: none !important;
+  }
+  .spotlight-card::after {
+    display: none;
+  }
+}
+
+html.rm .book-cover-3d,
+html.rm .group:hover .book-cover-3d,
+html.rm .book-cover-3d:hover,
+html.rm .vinyl-disc,
+html.rm .group:hover .vinyl-disc {
+  transform: none !important;
+}
+html.rm .spotlight-card::after {
+  display: none;
+}
+
+/* ── Flat Design + Hardware Skeuomorphism + Trichromy Optical Split ──
+   Inspired by the Trichromy v2 reference video:
+   stark monochrome flat surfaces, crisp mechanical keycap ledges that
+   physically depress on press, and optical RGB chromatic-split dispersion on hover. */
+@keyframes trichromy-pulse {
+  0% {
+    box-shadow:
+      -3.5px 2px 0 rgba(0, 255, 136, 0.92),
+      3.5px -2px 0 rgba(255, 0, 92, 0.92),
+      0 4px 0 #7a7972;
+  }
+  50% {
+    box-shadow:
+      -2px 1px 0 rgba(0, 235, 255, 0.85),
+      2px -1px 0 rgba(255, 0, 128, 0.85),
+      0 4px 0 #7a7972;
+  }
+  100% {
+    box-shadow:
+      -2.5px 1.5px 0 rgba(0, 255, 136, 0.85),
+      2.5px -1.5px 0 rgba(255, 0, 92, 0.85),
+      0 4px 0 #7a7972;
+  }
+}
+
+.btn-glass-gold,
+.btn-glass,
+.btn-glass-tint,
+.btn-glass-chip,
+.btn-glass-chip-active,
+.btn-glass-icon {
+  position: relative;
+  transition:
+    transform 120ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms cubic-bezier(0.2, 0, 0, 1),
+    text-shadow 140ms ease;
+}
+
+/* Primary Action: Stark Flat White Hardware Switch + Mechanical Ledge + RGB Split */
+.btn-glass-gold {
+  border-radius: 8px;
+  background-color: #f4f3ee;
+  color: #080808;
+  border: 1.5px solid #f4f3ee;
+  box-shadow:
+    0 3px 0 #7a7972,
+    0 6px 14px rgba(0, 0, 0, 0.5);
+}
+
+.btn-glass-gold:hover {
+  transform: translateY(-1px);
+  background-color: #ffffff;
+  border-color: #ffffff;
+  animation: trichromy-pulse 220ms cubic-bezier(0.2, 0, 0, 1) forwards;
+  box-shadow:
+    -2.5px 1.5px 0 rgba(0, 255, 136, 0.85),
+    2.5px -1.5px 0 rgba(255, 0, 92, 0.85),
+    0 4px 0 #7a7972;
+  text-shadow:
+    -1px 0 rgba(0, 235, 255, 0.72),
+    1px 0 rgba(255, 0, 128, 0.72);
+}
+
+.btn-glass-gold:active {
+  transform: translateY(3px);
+  animation: none;
+  box-shadow:
+    -1.5px 0 0 rgba(0, 255, 136, 0.75),
+    1.5px 0 0 rgba(255, 0, 92, 0.75),
+    0 0 0 #7a7972;
+}
+
+/* Secondary Action: Pitch-Black Wireframe Hardware Switch (1x / SAVE style) */
+.btn-glass {
+  border-radius: 8px;
+  background-color: #080808;
+  color: #f4f3ee;
+  border: 1.5px solid rgba(244, 243, 238, 0.85);
+  box-shadow: 0 3px 0 rgba(244, 243, 238, 0.24);
+}
+
+.btn-glass:hover {
+  transform: translateY(-1px);
+  background-color: #f4f3ee;
+  color: #080808;
+  border-color: #f4f3ee;
+  box-shadow:
+    -2.5px 1.5px 0 rgba(0, 255, 136, 0.82),
+    2.5px -1.5px 0 rgba(255, 0, 92, 0.82),
+    0 4px 0 rgba(244, 243, 238, 0.35);
+  text-shadow:
+    -1px 0 rgba(0, 235, 255, 0.65),
+    1px 0 rgba(255, 0, 128, 0.65);
+}
+
+.btn-glass:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 rgba(244, 243, 238, 0.24);
+}
+
+/* Accent Action: Pitch-Black Wireframe with Brand Gold Signal Stroke */
+.btn-glass-tint {
+  border-radius: 8px;
+  background-color: #080808;
+  color: #f4f3ee;
+  border: 1.5px solid #ffd400;
+  box-shadow: 0 3px 0 #7a6500;
+}
+
+.btn-glass-tint svg {
+  color: #ffd400;
+  transition: color 140ms ease;
+}
+
+.btn-glass-tint:hover {
+  transform: translateY(-1px);
+  background-color: #ffd400;
+  color: #080808;
+  border-color: #ffd400;
+  box-shadow:
+    -2px 1.5px 0 rgba(0, 240, 255, 0.8),
+    2px -1.5px 0 rgba(255, 0, 110, 0.8),
+    0 4px 0 #997f00;
+}
+
+.btn-glass-tint:hover svg {
+  color: #080808;
+}
+
+.btn-glass-tint:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #7a6500;
+}
+
+/* Toggle Chips & Filter Tabs (OFF / ON Hardware Toggle style) */
+.btn-glass-chip {
+  border-radius: 6px;
+  background-color: #080808;
+  color: #d6d5cf;
+  border: 1.5px solid rgba(244, 243, 238, 0.36);
+  box-shadow: 0 2px 0 rgba(244, 243, 238, 0.14);
+}
+
+.btn-glass-chip:hover {
+  border-color: #f4f3ee;
+  color: #ffffff;
+  box-shadow:
+    -1.5px 1px 0 rgba(0, 255, 136, 0.7),
+    1.5px -1px 0 rgba(255, 0, 92, 0.7),
+    0 2px 0 rgba(244, 243, 238, 0.28);
+}
+
+.btn-glass-chip:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.btn-glass-chip-active {
+  border-radius: 6px;
+  background-color: #f4f3ee;
+  color: #080808;
+  border: 1.5px solid #f4f3ee;
+  box-shadow: 0 2px 0 #7a7972;
+}
+
+.btn-glass-chip-active:hover {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  box-shadow:
+    -1.5px 1px 0 rgba(0, 255, 136, 0.78),
+    1.5px -1px 0 rgba(255, 0, 92, 0.78),
+    0 2px 0 #7a7972;
+}
+
+.btn-glass-chip-active:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+/* Square Wireframe Hardware Icon Control */
+.btn-glass-icon {
+  border-radius: 7px;
+  background-color: #080808;
+  color: #f4f3ee;
+  border: 1.5px solid rgba(244, 243, 238, 0.52);
+  box-shadow: 0 2px 0 rgba(244, 243, 238, 0.2);
+}
+
+.btn-glass-icon:hover {
+  background-color: #f4f3ee;
+  color: #080808;
+  border-color: #f4f3ee;
+  box-shadow:
+    -1.5px 1px 0 rgba(0, 255, 136, 0.78),
+    1.5px -1px 0 rgba(255, 0, 92, 0.78),
+    0 2px 0 rgba(244, 243, 238, 0.35);
+}
+
+.btn-glass-icon:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-glass-gold:hover,
+  .btn-glass:hover,
+  .btn-glass-tint:hover,
+  .btn-glass-chip:hover,
+  .btn-glass-chip-active:hover,
+  .btn-glass-icon:hover,
+  .btn-glass-gold:active,
+  .btn-glass:active,
+  .btn-glass-tint:active,
+  .btn-glass-chip:active,
+  .btn-glass-chip-active:active,
+  .btn-glass-icon:active {
+    transform: none !important;
+    animation: none !important;
+    text-shadow: none !important;
+  }
+}
+
+html.rm .btn-glass-gold:hover,
+html.rm .btn-glass:hover,
+html.rm .btn-glass-tint:hover,
+html.rm .btn-glass-chip:hover,
+html.rm .btn-glass-chip-active:hover,
+html.rm .btn-glass-icon:hover,
+html.rm .btn-glass-gold:active,
+html.rm .btn-glass:active,
+html.rm .btn-glass-tint:active,
+html.rm .btn-glass-chip:active,
+html.rm .btn-glass-chip-active:active,
+html.rm .btn-glass-icon:active {
+  transform: none !important;
+  animation: none !important;
+  text-shadow: none !important;
+}
+

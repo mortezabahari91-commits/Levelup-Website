@@ -153,7 +153,7 @@ export function CartDrawer({
             type="button"
             onClick={onClose}
             aria-label="بستن سبد خرید"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(236,235,230,0.16)] text-[#9a9890] transition-colors hover:border-[#FFD400] hover:text-[#ecebe6]"
+            className="btn-glass-icon flex h-11 w-11 items-center justify-center"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -239,7 +239,7 @@ export function CartDrawer({
                                 onClose();
                                 onOpenReader(prod);
                               }}
-                              className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full border border-[#FFD400]/55 bg-[#FFD400]/12 px-2.5 text-[11px] font-bold text-[#FFD400] transition-colors hover:bg-[#FFD400] hover:text-[#080808]"
+                              className="btn-glass-tint inline-flex min-h-[34px] shrink-0 items-center gap-1 px-2.5 text-[11px] font-bold"
                             >
                               <BookOpen className="h-3 w-3" aria-hidden="true" />
                               <span>مطالعه</span>
@@ -296,7 +296,7 @@ export function CartDrawer({
                         onClose();
                         onOpenReader(book);
                       }}
-                      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#FFD400] px-4 text-sm font-black text-[#080808] hover:bg-[#ffe040]"
+                      className="btn-glass-gold inline-flex min-h-[46px] w-full items-center justify-center gap-2 px-4 text-sm font-black"
                     >
                       <BookOpen className="h-4 w-4" aria-hidden="true" />
                       <span>شروع مطالعه «{book.titleFa}»</span>
@@ -308,7 +308,7 @@ export function CartDrawer({
                     setLatestOrder(null);
                     setView('orders');
                   }}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[rgba(236,235,230,0.2)] text-xs font-bold text-[#ecebe6] hover:border-[#FFD400] hover:text-[#FFD400]"
+                  className="btn-glass inline-flex min-h-[44px] w-full items-center justify-center gap-2 text-xs font-bold"
                 >
                   <ReceiptText className="h-4 w-4" aria-hidden="true" />
                   <span>مشاهده تاریخچه سفارش‌ها</span>
@@ -319,9 +319,9 @@ export function CartDrawer({
                     setLatestOrder(null);
                     onClose();
                   }}
-                  className="min-h-[44px] w-full rounded-full border border-[rgba(236,235,230,0.16)] text-xs font-bold text-[#9a9890] hover:text-[#ecebe6]"
+                  className="btn-glass min-h-[44px] w-full text-xs font-bold"
                 >
-                  ادامهٔ مرور سایت
+                  <span>ادامهٔ مرور سایت</span>
                 </button>
               </div>
             </div>
@@ -340,9 +340,9 @@ export function CartDrawer({
                   onClose();
                   onExploreCatalog();
                 }}
-                className="mt-6 inline-flex min-h-[46px] items-center justify-center rounded-full bg-[#FFD400] px-6 py-2.5 text-sm font-black text-[#080808] hover:bg-[#ffe040]"
+                className="btn-glass-gold mt-6 inline-flex min-h-[46px] items-center justify-center px-6 py-2.5 text-sm font-black"
               >
-                مشاهده کاتالوگ
+                <span>مشاهده کاتالوگ</span>
               </button>
             </div>
           ) : (
@@ -378,12 +378,12 @@ export function CartDrawer({
                       </div>
 
                       <div className="mt-3 flex items-center justify-between border-t border-[rgba(236,235,230,0.08)] pt-3">
-                        <div className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(236,235,230,0.16)] bg-[#0b0b0a] p-1">
+                        <div className="inline-flex items-center gap-1.5 rounded-[10px] border border-[rgba(236,235,230,0.16)] bg-[#0b0b0a] p-1">
                           <button
                             type="button"
                             onClick={() => onUpdateQty(item.productId, -1)}
                             aria-label={`کاهش تعداد ${product.titleFa}`}
-                            className="flex h-10 w-10 items-center justify-center rounded-full text-[#ecebe6] hover:bg-[rgba(236,235,230,0.1)] sm:h-8 sm:w-8"
+                            className="btn-glass-icon flex h-9 w-9 items-center justify-center sm:h-8 sm:w-8"
                           >
                             <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -394,7 +394,7 @@ export function CartDrawer({
                             type="button"
                             onClick={() => onUpdateQty(item.productId, 1)}
                             aria-label={`افزایش تعداد ${product.titleFa}`}
-                            className="flex h-10 w-10 items-center justify-center rounded-full text-[#ecebe6] hover:bg-[rgba(236,235,230,0.1)] sm:h-8 sm:w-8"
+                            className="btn-glass-icon flex h-9 w-9 items-center justify-center sm:h-8 sm:w-8"
                           >
                             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -510,9 +510,9 @@ export function CartDrawer({
 
                 <button
                   type="submit"
-                  className="mt-2 min-h-[48px] w-full rounded-full bg-[#FFD400] px-6 py-3 text-sm font-black text-[#080808] transition-colors hover:bg-[#ffe040]"
+                  className="btn-glass-gold mt-2 min-h-[48px] w-full px-6 py-3 text-sm font-black"
                 >
-                  ثبت درخواست سفارش ({formatToman(subtotal)} تومان)
+                  <span>ثبت درخواست سفارش ({formatToman(subtotal)} تومان)</span>
                 </button>
               </form>
             </div>

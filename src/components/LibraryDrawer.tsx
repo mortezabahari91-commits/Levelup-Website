@@ -114,10 +114,8 @@ export function LibraryDrawer({
               onClose();
               onOpenReader(book);
             }}
-            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-xs font-black transition-colors ${
-              isUnlocked
-                ? 'bg-[#FFD400] text-[#080808] hover:bg-[#ffe040]'
-                : 'border border-[rgba(236,235,230,0.22)] text-[#ecebe6] hover:border-[#FFD400] hover:text-[#FFD400]'
+            className={`inline-flex min-h-[40px] items-center gap-1.5 px-4 text-xs font-black ${
+              isUnlocked ? 'btn-glass-gold' : 'btn-glass-tint'
             }`}
           >
             <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -169,7 +167,7 @@ export function LibraryDrawer({
             type="button"
             onClick={onClose}
             aria-label="بستن کتابخانه"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(236,235,230,0.16)] text-[#9a9890] transition-colors hover:border-[#FFD400] hover:text-[#ecebe6]"
+            className="btn-glass-icon flex h-11 w-11 items-center justify-center"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

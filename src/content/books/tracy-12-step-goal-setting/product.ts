@@ -23,4 +23,5 @@ export const product: Product = {
   curationNoteFa:
     'گزیده‌ای فشرده و کاربردی از چارچوب ۱۲ مرحله‌ای برایان تریسی که در یک نشست قابل مطالعه و بلافاصله قابل اجراست.',
   accentStyle: 'amber',
+  coverImageUrl: '/assets/books/tracy-12-step-goal-setting/cover.webp',
 };

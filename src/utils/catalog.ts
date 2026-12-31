@@ -1,10 +1,12 @@
 import type { Product, ProductFormat } from '../data/catalog';
 
 export type SortMode = 'featured' | 'price-asc' | 'price-desc';
+export type AccessFilter = 'all' | 'free' | 'paid';
 
 export interface CatalogFilterState {
   speakerId: string; // 'all' or speaker id
   format: ProductFormat | 'all';
+  access?: AccessFilter;
   query: string;
   sortBy: SortMode;
 }
@@ -71,11 +73,18 @@ export function filterProducts(
 ): Product[] {
   const q = normalizeSearchText(filter.query);
 
+  const access = filter.access ?? 'all';
   const filtered = products.filter((p) => {
     if (filter.speakerId !== 'all' && p.speakerId !== filter.speakerId) {
       return false;
     }
     if (filter.format !== 'all' && p.format !== filter.format) {
+      return false;
+    }
+    if (access === 'free' && p.priceToman !== 0) {
+      return false;
+    }
+    if (access === 'paid' && p.priceToman === 0) {
       return false;
     }
     if (q) {

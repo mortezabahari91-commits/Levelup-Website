@@ -63,7 +63,7 @@ export function ProductDetailModal({
             type="button"
             onClick={onClose}
             aria-label="بستن جزئیات محصول"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(236,235,230,0.18)] bg-[#141412] text-[#ecebe6] active:scale-95"
+            className="btn-glass-icon flex h-11 w-11 items-center justify-center active:scale-95"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -74,7 +74,7 @@ export function ProductDetailModal({
           type="button"
           onClick={onClose}
           aria-label="بستن جزئیات محصول"
-          className="absolute top-4 left-4 z-30 hidden h-11 w-11 items-center justify-center rounded-full border border-[rgba(236,235,230,0.22)] bg-[#080808]/90 text-[#ecebe6] transition-colors hover:border-[#FFD400] hover:text-[#FFD400] md:flex"
+          className="btn-glass-icon absolute top-4 left-4 z-30 hidden h-11 w-11 items-center justify-center md:flex"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -162,10 +162,8 @@ export function ProductDetailModal({
                       onClose();
                       onOpenReader(product);
                     }}
-                    className={`inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 text-xs font-black transition-colors ${
-                      unlocked
-                        ? 'bg-[#FFD400] text-[#080808] hover:bg-[#ffe040]'
-                        : 'border border-[#FFD400]/55 bg-[#FFD400]/10 text-[#FFD400] hover:bg-[#FFD400]/20'
+                    className={`inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap px-5 py-2.5 text-xs font-black ${
+                      unlocked ? 'btn-glass-gold' : 'btn-glass-tint'
                     }`}
                   >
                     <BookOpen className="h-4 w-4" aria-hidden="true" />
@@ -180,7 +178,7 @@ export function ProductDetailModal({
                       onAddToCart(product);
                       onClose();
                     }}
-                    className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#FFD400] px-6 py-2.5 text-sm font-black text-[#080808] transition-colors hover:bg-[#ffe040] sm:flex-none"
+                    className="btn-glass-gold inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap px-6 py-2.5 text-sm font-black sm:flex-none"
                   >
                     <ShoppingBag className="h-4 w-4" aria-hidden="true" />
                     <span>افزودن به سبد خرید</span>
@@ -192,7 +190,7 @@ export function ProductDetailModal({
                     href={safeExternalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[48px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[rgba(236,235,230,0.2)] px-4 py-2.5 text-xs font-bold text-[#ecebe6] transition-colors hover:border-[#FFD400] hover:text-[#FFD400]"
+                    className="btn-glass inline-flex min-h-[48px] items-center justify-center gap-1.5 whitespace-nowrap px-4 py-2.5 text-xs font-bold"
                   >
                     <span>خرید مستقیم</span>
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -235,10 +233,8 @@ export function ProductDetailModal({
                   onClose();
                   onOpenReader(product);
                 }}
-                className={`inline-flex min-h-[46px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-black active:scale-[0.98] ${
-                  unlocked
-                    ? 'flex-1 bg-[#FFD400] text-[#080808]'
-                    : 'border border-[#FFD400]/55 bg-[#FFD400]/12 text-[#FFD400]'
+                className={`inline-flex min-h-[46px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-3.5 text-xs font-black ${
+                  unlocked ? 'btn-glass-gold flex-1' : 'btn-glass-tint'
                 }`}
               >
                 <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -251,7 +247,7 @@ export function ProductDetailModal({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="خرید مستقیم"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[rgba(236,235,230,0.2)] text-[#ecebe6] transition-colors hover:border-[#FFD400] hover:text-[#FFD400]"
+                className="btn-glass-icon inline-flex h-11 w-11 shrink-0 items-center justify-center"
               >
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
               </a>
@@ -263,7 +259,7 @@ export function ProductDetailModal({
                   onAddToCart(product);
                   onClose();
                 }}
-                className="inline-flex min-h-[46px] flex-1 max-w-[180px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#FFD400] px-4 py-2 text-xs font-black text-[#080808] active:scale-[0.98]"
+                className="btn-glass-gold inline-flex min-h-[46px] flex-1 max-w-[180px] items-center justify-center gap-1.5 whitespace-nowrap px-4 py-2 text-xs font-black"
               >
                 <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>افزودن به سبد</span>

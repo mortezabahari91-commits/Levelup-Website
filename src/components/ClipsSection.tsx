@@ -56,10 +56,8 @@ export function ClipsSection({
               type="button"
               onClick={() => setOnlyActiveSpeaker(false)}
               aria-pressed={!onlyActiveSpeaker}
-              className={`min-h-[44px] whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition-colors sm:min-h-[40px] ${
-                !onlyActiveSpeaker
-                  ? 'border-[#FFD400] bg-[#FFD400] text-[#080808]'
-                  : 'border-[rgba(236,235,230,0.16)] text-[#ecebe6]/85 hover:border-[rgba(236,235,230,0.38)]'
+              className={`min-h-[44px] whitespace-nowrap px-4 py-1.5 text-xs font-bold sm:min-h-[40px] ${
+                !onlyActiveSpeaker ? 'btn-glass-chip-active' : 'btn-glass-chip'
               }`}
             >
               همهٔ کلیپ‌ها ({toPersianDigits(clips.length)})
@@ -68,10 +66,8 @@ export function ClipsSection({
               type="button"
               onClick={() => setOnlyActiveSpeaker(true)}
               aria-pressed={onlyActiveSpeaker}
-              className={`min-h-[44px] whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition-colors sm:min-h-[40px] ${
-                onlyActiveSpeaker
-                  ? 'border-[#FFD400] bg-[#FFD400] text-[#080808]'
-                  : 'border-[rgba(236,235,230,0.16)] text-[#ecebe6]/85 hover:border-[rgba(236,235,230,0.38)]'
+              className={`min-h-[44px] whitespace-nowrap px-4 py-1.5 text-xs font-bold sm:min-h-[40px] ${
+                onlyActiveSpeaker ? 'btn-glass-chip-active' : 'btn-glass-chip'
               }`}
             >
               فقط {activeSpeaker.nameFa}
@@ -88,9 +84,9 @@ export function ClipsSection({
             <button
               type="button"
               onClick={() => setOnlyActiveSpeaker(false)}
-              className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#FFD400] px-6 py-2 text-xs font-black text-[#080808] transition-colors hover:bg-[#ffe040]"
+              className="btn-glass-gold mt-5 inline-flex min-h-[44px] items-center justify-center px-6 py-2 text-xs font-black"
             >
-              نمایش همهٔ کلیپ‌ها
+              <span>نمایش همهٔ کلیپ‌ها</span>
             </button>
           </div>
         ) : (
@@ -151,8 +147,8 @@ export function ClipsSection({
                     <Play className="mr-0.5 h-5 w-5 fill-current" />
                   </span>
 
-                  {/* Bottom Poster Title */}
-                  <div className="absolute inset-x-5 bottom-5 z-10">
+                  {/* Bottom Poster Title + Hover Takeaway Preview */}
+                  <div className="absolute inset-x-5 bottom-5 z-10 transition-transform duration-300 group-hover:-translate-y-1">
                     <p className="text-xs font-medium text-[#FFD400]">
                       {speaker?.nameFa ?? 'لول‌آپ فارسی'} · خلاصه و نکته
                     </p>
@@ -161,6 +157,9 @@ export function ClipsSection({
                     </h3>
                     <p className="font-en mt-1 text-xs tracking-[0.22em] text-[#9a9890]">
                       {clip.titleEn}
+                    </p>
+                    <p className="mt-2 line-clamp-2 max-h-0 overflow-hidden text-xs leading-relaxed text-[#ecebe6]/80 opacity-0 transition-all duration-300 group-hover:max-h-16 group-hover:opacity-100 group-focus-visible:max-h-16 group-focus-visible:opacity-100">
+                      {clip.takeawayFa}
                     </p>
                   </div>
                 </div>

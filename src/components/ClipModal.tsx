@@ -57,7 +57,7 @@ export function ClipModal({
           type="button"
           onClick={onClose}
           aria-label="بستن پنجره کلیپ"
-          className="absolute top-3.5 left-3.5 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(236,235,230,0.22)] bg-[#080808]/90 text-[#ecebe6] transition-colors hover:border-[#FFD400] hover:text-[#FFD400] md:top-4 md:left-4"
+          className="btn-glass-icon absolute top-3.5 left-3.5 z-20 flex h-11 w-11 items-center justify-center md:top-4 md:left-4"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -108,7 +108,7 @@ export function ClipModal({
                   onClose();
                   onOpenRelatedProduct(relatedProduct);
                 }}
-                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#FFD400] px-6 py-2.5 text-sm font-black text-[#080808] transition-colors hover:bg-[#ffe040] active:scale-[0.98] sm:min-h-[46px] sm:w-auto"
+                className="btn-glass-gold inline-flex min-h-[48px] w-full items-center justify-center gap-2 px-6 py-2.5 text-sm font-black sm:min-h-[46px] sm:w-auto"
               >
                 <span>مشاهده اثر مرتبط: {relatedProduct.titleFa}</span>
                 <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
@@ -120,7 +120,7 @@ export function ClipModal({
                 href={safeInstagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[rgba(236,235,230,0.2)] px-5 py-2.5 text-xs font-bold text-[#ecebe6] transition-colors hover:border-[#FFD400] hover:text-[#FFD400] sm:w-auto"
+                className="btn-glass inline-flex min-h-[46px] w-full items-center justify-center gap-2 px-5 py-2.5 text-xs font-bold sm:w-auto"
               >
                 <span>تماشای ریلز در اینستاگرام</span>
                 <span className="font-mono-ltr text-[#FFD400]">(@levelup.farsi)</span>

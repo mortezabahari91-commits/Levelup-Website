@@ -23,4 +23,5 @@ export const product: Product = {
   curationNoteFa:
     'نسخه رایگان و ویراسته‌شده کتاب «رهبری کسب و کار» با ترجمه Levelup.farsi؛ مجموعه‌ای سرراست و عملیاتی از ۲۱ اصل رهبری برای مدیران، کارآفرینان و سرپرستان تیم.',
   accentStyle: 'steel',
+  coverImageUrl: '/assets/books/business-leadership/cover.webp',
 };

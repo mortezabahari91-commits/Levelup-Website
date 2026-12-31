@@ -23,4 +23,5 @@ export const product: Product = {
   curationNoteFa:
     'نسخه ویرایش‌شده و استاندارد برای کتاب‌خوان وب‌سایت Level Up | Farsi؛ برگردان فارسی از Levelup.farsi.',
   accentStyle: 'amber',
+  coverImageUrl: '/assets/books/financial-independence/cover.webp',
 };

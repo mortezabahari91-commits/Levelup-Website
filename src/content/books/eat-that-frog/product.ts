@@ -22,4 +22,5 @@ export const product: Product = {
   curationNoteFa:
     'انتخاب اختصاصی لول‌آپ فارسی برای ایجاد عادت تمرکز، اولویت‌بندی شفاف و اقدام سریع در کار و زندگی روزمره.',
   accentStyle: 'amber',
+  coverImageUrl: '/assets/books/eat-that-frog/cover.webp',
 };

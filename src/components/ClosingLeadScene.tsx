@@ -112,16 +112,16 @@ export function ClosingLeadScene({
           <button
             type="button"
             onClick={onGoToCatalog}
-            className="inline-flex min-h-[50px] items-center justify-center rounded-full bg-[#FFD400] px-7 py-2.5 text-sm font-black text-[#080808] transition-colors hover:bg-[#ffe040]"
+            className="btn-glass-gold inline-flex min-h-[50px] items-center justify-center px-7 py-2.5 text-sm font-black"
           >
-            شروع از کاتالوگ ←
+            <span>شروع از کاتالوگ ←</span>
           </button>
           <button
             type="button"
             onClick={onGoToSpeakers}
-            className="inline-flex min-h-[44px] items-center border-b border-[rgba(236,235,230,0.28)] px-2 py-2 text-sm font-bold text-[#9a9890] transition-colors hover:border-[#FFD400] hover:text-[#ecebe6]"
+            className="btn-glass inline-flex min-h-[46px] items-center px-5 py-2 text-sm font-bold"
           >
-            انتخاب سخنران دیگر
+            <span>انتخاب سخنران دیگر</span>
           </button>
         </div>
 
@@ -138,7 +138,7 @@ export function ClosingLeadScene({
             noValidate
             data-endpoint={leadEndpoint}
             aria-describedby="lead-desc lead-msg"
-            className={`mt-4 flex flex-col gap-2 rounded-2xl border p-2 transition-colors sm:flex-row sm:items-stretch sm:rounded-full sm:p-1.5 ${
+            className={`mt-4 flex flex-col gap-2 rounded-xl border p-2 backdrop-blur-md transition-colors sm:flex-row sm:items-stretch sm:p-1.5 ${
               status === 'error'
                 ? 'border-[#ff7b7b]/75 bg-[rgba(255,123,123,0.06)]'
                 : status === 'ok'
@@ -171,9 +171,9 @@ export function ClosingLeadScene({
             <button
               type="submit"
               disabled={status === 'submitting'}
-              className="min-h-[44px] shrink-0 rounded-xl border border-[#FFD400]/55 bg-[#FFD400]/14 px-6 text-sm font-bold text-[#FFD400] transition-colors hover:bg-[#FFD400] hover:text-[#080808] disabled:opacity-60 sm:rounded-full"
+              className="btn-glass-tint min-h-[44px] shrink-0 px-6 text-sm font-bold disabled:opacity-60"
             >
-              {status === 'submitting' ? 'در حال ثبت...' : 'عضویت'}
+              <span>{status === 'submitting' ? 'در حال ثبت...' : 'عضویت'}</span>
             </button>
           </form>
 
