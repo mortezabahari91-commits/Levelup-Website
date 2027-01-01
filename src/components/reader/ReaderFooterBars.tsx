@@ -41,9 +41,9 @@ export function ReaderFooterBars({
 }: ReaderFooterBarsProps) {
   return (
     <>
-      {/* MOBILE MINIMAL FOOTER (Thin progress line + hanging crimson bookmark ribbon + < ۳ از ۲۴ >) */}
+      {/* MOBILE MINIMAL FOOTER (Thin progress line + hanging crimson bookmark ribbon + page/chapter readout) */}
       <footer
-        className="relative z-20 shrink-0 px-7 pt-2 md:hidden"
+        className="relative z-20 shrink-0 px-5 pt-2 md:hidden"
         style={{
           backgroundColor: theme.bg,
           color: theme.ink,
@@ -102,8 +102,8 @@ export function ReaderFooterBars({
           </button>
         </div>
 
-        {/* Centered Minimal Page / Chapter Counter with Chevrons: › ۳ از ۲۴ ‹ */}
-        <div className="mt-1 flex items-center justify-center gap-4">
+        {/* Centered Page & Chapter Counter with Chevrons */}
+        <div className="mt-1 flex items-center justify-center gap-2">
           <button
             type="button"
             onClick={() => {
@@ -119,7 +119,7 @@ export function ReaderFooterBars({
                 : activeChapterIdx === 0
             }
             aria-label={layoutMode === 'paged' ? 'صفحه قبلی' : 'فصل قبلی'}
-            className="flex h-11 w-11 items-center justify-center rounded-full transition-opacity active:opacity-60 disabled:opacity-25"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-opacity active:opacity-60 disabled:opacity-25"
             style={{ color: theme.ink }}
           >
             <ChevronRight className="h-[18px] w-[18px] stroke-[2]" aria-hidden="true" />
@@ -128,16 +128,35 @@ export function ReaderFooterBars({
           <button
             type="button"
             onClick={onOpenToc}
-            className="tabular-fa min-h-[44px] min-w-[84px] text-center text-[15px] font-medium tracking-tight"
+            aria-label="باز کردن فهرست فصل‌ها"
+            className="tabular-fa flex min-h-[44px] flex-1 flex-col items-center justify-center text-center leading-tight transition-opacity active:opacity-60"
             style={{ color: theme.ink }}
           >
             {layoutMode === 'paged' ? (
               <>
-                {toPersianDigits(clampedPageIndex + 1)} از {toPersianDigits(totalChapterPages)}
+                <span className="text-[13px] font-bold">
+                  صفحه {toPersianDigits(clampedPageIndex + 1)} از{' '}
+                  {toPersianDigits(totalChapterPages)}
+                </span>
+                <span
+                  className="mt-0.5 text-[11px] font-medium"
+                  style={{ color: theme.muted }}
+                >
+                  فصل {toPersianDigits(activeChapterIdx + 1)} از {toPersianDigits(totalChapters)} · کل کتاب{' '}
+                  {toPersianDigits(overallPercent)}٪
+                </span>
               </>
             ) : (
               <>
-                {toPersianDigits(activeChapterIdx + 1)} از {toPersianDigits(totalChapters)}
+                <span className="text-[13px] font-bold">
+                  فصل {toPersianDigits(activeChapterIdx + 1)} از {toPersianDigits(totalChapters)}
+                </span>
+                <span
+                  className="mt-0.5 text-[11px] font-medium"
+                  style={{ color: theme.muted }}
+                >
+                  کل کتاب {toPersianDigits(overallPercent)}٪
+                </span>
               </>
             )}
           </button>
@@ -158,7 +177,7 @@ export function ReaderFooterBars({
                 : activeChapterIdx === totalChapters - 1
             }
             aria-label={layoutMode === 'paged' ? 'صفحه بعدی' : 'فصل بعدی'}
-            className="flex h-11 w-11 items-center justify-center rounded-full transition-opacity active:opacity-60 disabled:opacity-25"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-opacity active:opacity-60 disabled:opacity-25"
             style={{ color: theme.ink }}
           >
             <ChevronLeft className="h-[18px] w-[18px] stroke-[2]" aria-hidden="true" />
