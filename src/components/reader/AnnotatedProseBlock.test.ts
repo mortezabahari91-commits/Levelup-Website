@@ -11,6 +11,8 @@ import {
 } from '../../utils/reader';
 import { AnnotatedProseBlock } from './AnnotatedProseBlock';
 import { ReaderStudyDrawer } from './ReaderStudyDrawer';
+import { Book3DArtwork } from '../Book3DArtwork';
+import type { Product, Speaker } from '../../data/catalog';
 
 const theme = resolveReaderTheme(DEFAULT_READER_PREFS);
 const noop = () => {};
@@ -195,4 +197,110 @@ test('ReaderStudyDrawer gates PDF download on unlocked state and exposes endnote
   assert.ok(unlockedHtml.includes('دانلود نسخه PDF کتاب'));
   assert.ok(unlockedHtml.includes('پانوشت (۱)'));
   assert.ok(unlockedHtml.includes('پاراگراف دوم پانوشت'));
+});
+
+test('ReaderStudyDrawer search hits preserve explicit chapter.badgeFa instead of falling back to index', () => {
+  const html = renderToStaticMarkup(
+    createElement(ReaderStudyDrawer, {
+      open: true,
+      initialTab: 'search',
+      bookTitleFa: 'کتاب آزمایشی',
+      chapters: [
+        {
+          id: 'ch-04',
+          index: 4,
+          badgeFa: 'فصل ۱',
+          titleFa: 'مردی که تصمیم گرفت ثروتمند شود',
+          subtitleFa: '',
+          readingMinutes: 5,
+          isSample: true,
+          blocks: [
+            { id: 'b1', type: 'paragraph', textFa: 'آرکاد در بابل زندگی می‌کرد.' },
+          ],
+        },
+      ],
+      activeChapterId: 'ch-04',
+      unlocked: true,
+      bookmarks: [],
+      highlights: [],
+      theme,
+      searchQuery: 'آرکاد',
+      onChangeSearchQuery: noop,
+      onSelectChapter: noop,
+      onJumpToPassage: noop,
+      onRemoveBookmark: noop,
+      onUpdateHighlightNote: noop,
+      onRemoveHighlight: noop,
+      onClose: noop,
+    })
+  );
+  assert.ok(html.includes('فصل ۱'));
+  assert.equal(html.includes('فصل ۴'), false);
+});
+
+test('Book3DArtwork renders reusable catalog-driven coverTheme and optional backImageUrl without hardcoded bookId', () => {
+  const speaker: Speaker = {
+    id: 'test-author',
+    slug: 'test-author',
+    nameFa: 'نویسنده آزمایشی',
+    nameEn: 'TEST AUTHOR',
+    roleFa: 'نویسنده',
+    taglineFa: 'شعار',
+    quoteFa: 'نقل‌قول',
+    bioFa: 'بیوگرافی',
+    portraitUrl: null,
+    isOriginal: false,
+    yearsOrTag: 'آزمایشی',
+    instagramPostViews: '۱K',
+  };
+
+  const declarativeProduct: Product = {
+    id: 'future-book-without-hardcode',
+    speakerId: 'test-author',
+    format: 'book',
+    formatLabelFa: 'کتاب',
+    titleFa: 'کتاب آیندهٔ نمونه',
+    titleEn: 'FUTURE SAMPLE BOOK',
+    subtitleFa: 'زیرعنوان نمونه',
+    descriptionFa: 'توضیح',
+    highlightsFa: ['نکته ۱'],
+    metaText: '۵ فصل',
+    priceToman: 0,
+    featured: false,
+    curationNoteFa: 'یادداشت',
+    accentStyle: 'amber',
+    coverImageUrl: '/assets/books/future-book-without-hardcode/cover.webp',
+    coverTheme: {
+      bg: 'linear-gradient(160deg, #102430 0%, #071218 100%)',
+      spineBg: 'linear-gradient(180deg, #183648 0%, #0b1c26 100%)',
+      accent: '#38bdf8',
+      titleColor: '#e0f2fe',
+      badgeFa: 'چاپ ویژه لول‌آپ',
+      taglineFa: 'تگ‌لاین اختصاصی پشت جلد',
+      creditFa: 'ترجمه آزمایشی',
+      motif: 'ziggurat',
+    },
+  };
+
+  const declarativeHtml = renderToStaticMarkup(
+    createElement(Book3DArtwork, { product: declarativeProduct, speaker })
+  );
+  assert.ok(declarativeHtml.includes('چاپ ویژه لول‌آپ'));
+  assert.ok(declarativeHtml.includes('کتاب آیندهٔ نمونه'));
+  assert.ok(declarativeHtml.includes('تگ‌لاین اختصاصی پشت جلد'));
+  assert.ok(declarativeHtml.includes('نویسنده آزمایشی'));
+  assert.ok(declarativeHtml.includes('ترجمه آزمایشی'));
+  assert.ok(declarativeHtml.includes('#183648'));
+
+  const backImgProduct: Product = {
+    ...declarativeProduct,
+    coverTheme: {
+      ...declarativeProduct.coverTheme!,
+      backImageUrl: '/assets/books/future-book-without-hardcode/back-fa.webp',
+    },
+  };
+  const backImgHtml = renderToStaticMarkup(
+    createElement(Book3DArtwork, { product: backImgProduct, speaker })
+  );
+  assert.ok(backImgHtml.includes('/assets/books/future-book-without-hardcode/back-fa.webp'));
 });

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { BookOpen, Headphones, Play } from 'lucide-react';
 import type { Product, Speaker } from '../data/catalog';
+import { Book3DArtwork } from './Book3DArtwork';
 
 interface ProductArtworkProps {
   product: Product;
   speaker?: Speaker;
   className?: string;
   compact?: boolean;
+  onOpen?: () => void;
 }
 
 function getJacketPalette(style: Product['accentStyle']) {
@@ -45,6 +47,7 @@ export function ProductArtwork({
   speaker,
   className = '',
   compact = false,
+  onOpen,
 }: ProductArtworkProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const portraitUrl = speaker?.portraitUrl ?? null;
@@ -146,145 +149,15 @@ export function ProductArtwork({
     );
   }
 
-  /* ── FORMAT 1: TACTILE RTL HARDBACK BOOK ── */
+  /* ── FORMAT 1: INTERACTIVE 3D TURNABLE HARDBACK BOOK ── */
   if (product.format === 'book') {
-    if (hasCoverImage && coverUrl) {
-      return (
-        <div
-          className={`relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden px-7 py-5 sm:aspect-[4/4.6] sm:px-8 sm:py-6 ${className}`}
-          style={{ background: palette.stage }}
-        >
-          <div
-            aria-hidden="true"
-            className="editorial-grid-bg pointer-events-none absolute inset-0 opacity-60"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#080808]/80 to-transparent"
-          />
-
-          {/* Real Book Cover Inside Physical RTL Hardback Frame */}
-          <div
-            className="book-cover-3d relative aspect-[2/3] h-full max-h-[304px] w-auto overflow-hidden rounded-r-[4px] rounded-l-[3px] border bg-[#0c0c0b]"
-            style={{ borderColor: 'rgba(236, 235, 230, 0.2)' }}
-          >
-            <img
-              src={coverUrl}
-              alt={`جلد کتاب ${product.titleFa}`}
-              loading="lazy"
-              onError={() => setFailedUrl(coverUrl)}
-              className="h-full w-full object-cover"
-            />
-
-            {/* Subtle RTL binding spine crease & sheen */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-2 w-px bg-white/15"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 w-3 bg-gradient-to-l from-black/40 via-black/10 to-transparent"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-black/15 via-transparent to-white/8"
-            />
-
-            {/* Gold bookmark ribbon tab for free readable books */}
-            {isFree && (
-              <div
-                aria-hidden="true"
-                className="absolute top-0 left-3 z-20 flex h-8 w-4 items-end justify-center bg-[#FFD400] pb-1 shadow-md"
-                style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%)' }}
-              />
-            )}
-          </div>
-        </div>
-      );
-    }
-
     return (
-      <div
-        className={`relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden px-7 py-5 sm:aspect-[4/4.6] sm:px-8 sm:py-6 ${className}`}
-        style={{ background: palette.stage }}
-      >
-        <div
-          aria-hidden="true"
-          className="editorial-grid-bg pointer-events-none absolute inset-0 opacity-60"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#080808]/80 to-transparent"
-        />
-
-        {/* Physical RTL Hardback Cover Object */}
-        <div
-          className="book-cover-3d relative flex h-full max-h-[300px] w-auto aspect-[3/4.2] flex-col justify-between overflow-hidden rounded-r-[4px] rounded-l-[3px] border p-4 text-right sm:p-5"
-          style={{
-            background: palette.cover,
-            borderColor: palette.border,
-          }}
-        >
-          {/* Jacket monochrome portrait wash */}
-          {renderBackdropMedia('opacity-32 transition-transform duration-500 group-hover:scale-105')}
-          <div
-            aria-hidden="true"
-            className="halftone-overlay pointer-events-none absolute inset-0 opacity-20"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/55 to-[#080808]/30"
-          />
-
-          {/* Right-edge binding spine groove (authentic RTL Persian book) */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-2.5 w-px bg-[rgba(236,235,230,0.14)]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-2.5 bg-gradient-to-l from-black/55 to-transparent"
-          />
-
-          {/* Gold bookmark ribbon tab for free readable books */}
-          {isFree && (
-            <div
-              aria-hidden="true"
-              className="absolute top-0 left-3.5 z-20 flex h-8 w-4 items-end justify-center bg-[#FFD400] pb-1 shadow-md"
-              style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%)' }}
-            />
-          )}
-
-          {/* Top Imprint & Author */}
-          <div className="relative z-10 pr-2">
-            <p className="font-en text-[10px] tracking-[0.22em] text-[#ecebe6]/75">
-              {speaker?.nameEn ?? 'LEVEL UP'}
-            </p>
-            <div
-              aria-hidden="true"
-              className="mt-1.5 h-[2px] w-7 rounded-full"
-              style={{ backgroundColor: palette.accent }}
-            />
-          </div>
-
-          {/* Center-Bottom Prominent Persian Title directly on the Book Jacket */}
-          <div className="relative z-10 mt-auto pr-2">
-            <p className={`text-[10px] font-bold ${palette.tag}`}>
-              {isFree ? 'نسخهٔ کامل رایگان' : 'کتاب ویراسته‌شده'}
-            </p>
-            <h4 className="font-disp mt-1 line-clamp-3 text-[1.28rem] leading-[1.2] text-[#ecebe6] drop-shadow-xs sm:text-[1.42rem]">
-              {product.titleFa}
-            </h4>
-            <p className="font-en mt-1.5 line-clamp-1 text-[10px] tracking-[0.18em] text-[#b0aea6]">
-              {product.titleEn}
-            </p>
-            <div className="mt-2.5 flex items-center justify-between border-t border-[rgba(236,235,230,0.14)] pt-2 text-[9px] font-medium text-[#b0aea6]">
-              <span>{speaker?.nameFa ?? 'لول‌آپ'}</span>
-              <span className="font-en tracking-[0.18em] text-[#ecebe6]/70">LEVEL UP</span>
-            </div>
-          </div>
-        </div>
-      </div>
+      <Book3DArtwork
+        product={product}
+        speaker={speaker}
+        className={className}
+        onOpen={onOpen}
+      />
     );
   }
 

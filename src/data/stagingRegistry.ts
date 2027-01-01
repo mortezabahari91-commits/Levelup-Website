@@ -1,6 +1,7 @@
 import type { Product, Speaker } from './catalog';
 import type { BookManuscript } from '../utils/reader';
 import { product as creativityAndProblemSolvingProduct } from '../content/books/creativity-and-problem-solving/product';
+import { product as richestManInBabylonProduct } from '../content/books/richest-man-in-babylon/product';
 
 export type StagedBookLoader = () => Promise<BookManuscript>;
 
@@ -10,6 +11,22 @@ const STAGING_BOOK_ASSET_PREFIX = '/__staging/books/';
 function rewriteStagedUrl(url?: string): string | undefined {
   if (!url || !url.startsWith(PUBLIC_BOOK_ASSET_PREFIX)) return url;
   return `${STAGING_BOOK_ASSET_PREFIX}${url.slice(PUBLIC_BOOK_ASSET_PREFIX.length)}`;
+}
+
+function rewriteStagedProduct(product: Product): Product {
+  const nextCoverUrl = rewriteStagedUrl(product.coverImageUrl);
+  const nextCoverTheme = product.coverTheme
+    ? {
+        ...product.coverTheme,
+        backImageUrl: rewriteStagedUrl(product.coverTheme.backImageUrl),
+      }
+    : undefined;
+
+  return {
+    ...product,
+    coverImageUrl: nextCoverUrl,
+    ...(nextCoverTheme ? { coverTheme: nextCoverTheme } : {}),
+  };
 }
 
 function rewriteStagedAssetUrls(manuscript: BookManuscript): BookManuscript {
@@ -56,14 +73,31 @@ export const IS_STAGING_REGISTRY_ACTIVE: boolean =
     : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
         ?.VITE_ENABLE_STAGING_BOOKS === 'true';
 
-export const STAGED_SPEAKERS: Speaker[] = [];
+export const STAGED_SPEAKERS: Speaker[] = IS_STAGING_REGISTRY_ACTIVE
+  ? [
+      {
+        id: 'george-samuel-clason',
+        slug: 'george-samuel-clason',
+        nameFa: 'جورج سمیوئل کلاسون',
+        nameEn: 'GEORGE S. CLASON',
+        roleFa: 'نویسنده و ناشر آثار آموزش مالی',
+        taglineFa: 'قوانین ماندگار پس‌انداز و ساخت ثروت',
+        quoteFa: '«بخشی از درآمدتان مال خودتان است، برای پس انداز.»',
+        bioFa: 'نویسندهٔ آمریکایی (زادهٔ ۱۸۷۴) و بنیان‌گذار انتشارات نقشهٔ کلرادو؛ در سال ۱۹۲۶ مجموعه مقالاتی دربارهٔ عقل معاش و موفقیت مالی در قالب داستان‌های بابل باستان منتشر کرد که با عنوان «ثروتمندترین مرد بابل» شهرت جهانی یافت.',
+        portraitUrl:
+          rewriteStagedUrl('/assets/books/richest-man-in-babylon/george-samuel-clason.jpg') ?? null,
+        isOriginal: false,
+        portraitCropClass: 'object-cover object-[center_18%] grayscale contrast-115',
+        yearsOrTag: 'سواد مالی کلاسیک',
+        instagramPostViews: 'پیش‌نمایش',
+      },
+    ]
+  : [];
 
 export const STAGED_PRODUCTS: Product[] = IS_STAGING_REGISTRY_ACTIVE
   ? [
-      {
-        ...creativityAndProblemSolvingProduct,
-        coverImageUrl: rewriteStagedUrl(creativityAndProblemSolvingProduct.coverImageUrl),
-      },
+      rewriteStagedProduct(creativityAndProblemSolvingProduct),
+      rewriteStagedProduct(richestManInBabylonProduct),
     ]
   : [];
 
@@ -71,6 +105,10 @@ export const STAGING_BOOK_LOADERS: Record<string, StagedBookLoader> = IS_STAGING
   ? {
       'creativity-and-problem-solving': () =>
         import('../content/books/creativity-and-problem-solving/manuscript').then((m) =>
+          rewriteStagedAssetUrls(m.manuscript)
+        ),
+      'richest-man-in-babylon': () =>
+        import('../content/books/richest-man-in-babylon/manuscript').then((m) =>
           rewriteStagedAssetUrls(m.manuscript)
         ),
     }

@@ -308,6 +308,7 @@ export interface SearchHit {
   chapterId: string;
   chapterIndex: number;
   chapterTitleFa: string;
+  chapterBadgeFa?: string;
   blockId: string;
   snippetFa: string;
   matchText: string;
@@ -357,6 +358,7 @@ export function searchBookChapters(
         chapterId: chapter.id,
         chapterIndex: chapter.index,
         chapterTitleFa: chapter.titleFa,
+        ...(chapter.badgeFa ? { chapterBadgeFa: chapter.badgeFa } : {}),
         blockId: block.id,
         snippetFa: `${prefix}${searchableSource.slice(snippetStart, snippetEnd).trim()}${suffix}`,
         matchText: rawQuery.trim(),

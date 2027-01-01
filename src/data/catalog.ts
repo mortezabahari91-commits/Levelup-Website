@@ -7,6 +7,30 @@ import { STAGED_PRODUCTS, STAGED_SPEAKERS } from './stagingRegistry';
 
 export type ProductFormat = 'book' | 'course' | 'audio';
 export type PublicationStatus = 'published' | 'staging';
+export type BookCoverMotif = 'classic-frame' | 'ziggurat' | 'minimal';
+
+export interface BookCoverTheme {
+  /** Back-cover CSS background (gradient or solid color) */
+  bg: string;
+  /** 3D spine CSS background (gradient or solid color) */
+  spineBg: string;
+  /** Primary accent color (borders, badge, emblem, spine dots) */
+  accent: string;
+  /** Optional title text color (defaults to '#f4f3ee') */
+  titleColor?: string;
+  /** Optional secondary/subtitle text color */
+  mutedColor?: string;
+  /** Optional top edition badge override (defaults to 'نسخه اختصاصی لول‌آپ') */
+  badgeFa?: string;
+  /** Optional compact back-cover tagline (falls back to product.subtitleFa) */
+  taglineFa?: string;
+  /** Optional verified credit line (e.g. translator); omit when unverified */
+  creditFa?: string;
+  /** Decorative frame/motif preset (defaults to 'classic-frame') */
+  motif?: BookCoverMotif;
+  /** Optional self-origin reverse-side cover artwork URL (rewritten in staging when under /assets/books/) */
+  backImageUrl?: string;
+}
 
 export interface Speaker {
   id: string;
@@ -41,6 +65,8 @@ export interface Product {
   curationNoteFa: string;
   accentStyle: 'obsidian' | 'amber' | 'steel';
   coverImageUrl?: string;
+  /** Optional declarative reverse-side Persian cover & 3D spine theme for Book3DArtwork */
+  coverTheme?: BookCoverTheme;
   externalBuyUrl?: string;
   /** Defaults to 'published' when omitted for backward compatibility */
   publicationStatus?: PublicationStatus;

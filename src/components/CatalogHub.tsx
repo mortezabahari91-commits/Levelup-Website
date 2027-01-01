@@ -167,18 +167,12 @@ export function CatalogHub({
           <div className="group mb-8 overflow-hidden rounded-2xl border border-[#FFD400]/28 bg-gradient-to-l from-[#14130f] via-[#10100f] to-[#0d0d0c] p-5 md:mb-10 md:p-7">
             <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12 md:gap-8">
               <div className="md:col-span-4 lg:col-span-3">
-                <button
-                  type="button"
-                  onClick={() => onOpenReader(spotlightBook)}
-                  aria-label={`باز کردن کتابخوان برای ${spotlightBook.titleFa}`}
-                  className="block w-full focus:outline-none"
-                >
-                  <ProductArtwork
-                    product={spotlightBook}
-                    speaker={spotlightSpeaker}
-                    className="!aspect-[4/3.6] rounded-xl border border-[rgba(236,235,230,0.08)]"
-                  />
-                </button>
+                <ProductArtwork
+                  product={spotlightBook}
+                  speaker={spotlightSpeaker}
+                  onOpen={() => onOpenReader(spotlightBook)}
+                  className="!aspect-[4/3.6] rounded-xl border border-[rgba(236,235,230,0.08)]"
+                />
               </div>
               <div className="flex flex-col gap-4 text-right md:col-span-8 lg:col-span-9">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -626,14 +620,24 @@ export function CatalogHub({
                   onMouseMove={handleCardMouseMove}
                   className="spotlight-card group relative flex flex-col overflow-hidden rounded-2xl border border-[rgba(236,235,230,0.12)] bg-[#10100f] transition-colors duration-200 hover:border-[rgba(255,212,0,0.45)]"
                 >
-                  <button
-                    type="button"
-                    onClick={() => onOpenProduct(product)}
-                    aria-label={`مشاهده جزئیات ${product.titleFa}`}
-                    className="relative z-10 block w-full text-right focus:outline-none"
-                  >
-                    <ProductArtwork product={product} speaker={speaker} />
-                  </button>
+                  {product.format === 'book' ? (
+                    <div className="relative z-10 w-full">
+                      <ProductArtwork
+                        product={product}
+                        speaker={speaker}
+                        onOpen={() => onOpenProduct(product)}
+                      />
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onOpenProduct(product)}
+                      aria-label={`مشاهده جزئیات ${product.titleFa}`}
+                      className="relative z-10 block w-full text-right focus:outline-none"
+                    >
+                      <ProductArtwork product={product} speaker={speaker} />
+                    </button>
+                  )}
 
                   <div className="relative z-10 flex flex-1 flex-col justify-between gap-4 p-5">
                     <div>

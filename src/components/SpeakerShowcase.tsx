@@ -134,15 +134,25 @@ export function SpeakerShowcase({
           برای دیدن همهٔ سخنرانان به چپ بکش ←
         </p>
 
-        {/* Interactive Speaker Roster (Snap horizontal scroll on mobile, centered 4+3 wrap on md/lg, single 7-col row on xl) */}
+        {/* Interactive Speaker Roster (Snap horizontal scroll on mobile, single 7-col row on xl for <=7 speakers, balanced centered rows for 8+ speakers) */}
         <div
           role="tablist"
           aria-label="فهرست سخنرانان"
-          className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-3 md:mx-0 md:flex-wrap md:justify-center md:gap-4 md:overflow-visible md:px-0 md:pb-0 xl:grid xl:grid-cols-7 xl:gap-3.5"
+          className={`no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-3 md:mx-0 md:flex-wrap md:justify-center md:gap-4 md:overflow-visible md:px-0 md:pb-0 ${
+            speakers.length <= 7 ? 'xl:grid xl:grid-cols-7 xl:gap-3.5' : ''
+          }`}
         >
           {speakers.map((speaker, idx) => {
             const isActive = speaker.id === activeSpeaker.id;
             const count = products.filter((p) => p.speakerId === speaker.id).length;
+            const desktopCardWidthClass =
+              speakers.length <= 7
+                ? 'md:w-[calc((100%-3rem)/4)] xl:w-auto'
+                : speakers.length === 8
+                  ? 'md:w-[calc((100%-3rem)/4)] xl:w-[calc((100%-3rem)/4)]'
+                  : speakers.length <= 10
+                    ? 'md:w-[calc((100%-3rem)/4)] xl:w-[calc((100%-4rem)/5)]'
+                    : 'md:w-[calc((100%-3rem)/4)] xl:w-[calc((100%-5rem)/6)]';
             return (
               <button
                 key={speaker.id}
@@ -157,7 +167,7 @@ export function SpeakerShowcase({
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => onSelectSpeaker(speaker.id)}
                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                className={`group relative flex w-[142px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border text-right transition-all duration-200 active:scale-[0.98] md:w-[calc((100%-3rem)/4)] xl:w-auto ${
+                className={`group relative flex w-[142px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border text-right transition-all duration-200 active:scale-[0.98] ${desktopCardWidthClass} ${
                   isActive
                     ? 'border-[#FFD400] bg-[#151513] shadow-[0_0_0_1px_rgba(255,212,0,0.35)]'
                     : 'border-[rgba(236,235,230,0.12)] bg-[#111110] hover:border-[rgba(236,235,230,0.32)]'

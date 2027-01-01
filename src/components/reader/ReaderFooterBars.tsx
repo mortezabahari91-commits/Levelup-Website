@@ -50,8 +50,8 @@ export function ReaderFooterBars({
           paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
         }}
       >
-        {/* Hairline Progress Track + Hanging Bookmark Ribbon */}
-        <div className="relative pt-1 pb-2">
+        {/* Hairline Progress Track + Hanging Bookmark Ribbon (explicit non-overlapping touch row) */}
+        <div className="relative h-10 pt-2">
           <div
             className="relative h-[2px] w-full rounded-full"
             style={{ backgroundColor: theme.border }}
@@ -75,7 +75,7 @@ export function ReaderFooterBars({
               value={clampedPageIndex + 1}
               aria-label="جست‌وجوی سریع صفحه در این فصل"
               onChange={(e) => onJumpToChapterPage(Number(e.target.value))}
-              className="absolute inset-x-0 -top-2 h-6 w-full cursor-pointer opacity-0"
+              className="absolute inset-x-0 top-0 h-5 w-full cursor-pointer opacity-0"
             />
           )}
 
@@ -86,7 +86,7 @@ export function ReaderFooterBars({
             disabled={isChapterLocked}
             aria-label={hasActiveBookmark ? 'حذف نشانک این صفحه' : 'نشانک‌گذاری این صفحه'}
             aria-pressed={hasActiveBookmark}
-            className="absolute top-[3px] flex h-10 w-10 items-start justify-center pt-0.5 transition-transform active:scale-90 disabled:opacity-35"
+            className="absolute top-[6px] flex h-8 w-10 items-start justify-center pt-0.5 transition-transform active:scale-90 disabled:opacity-35"
             style={{
               right: `${Math.min(94, Math.max(2, overallPercent * 0.92))}%`,
               transform: 'translateX(50%)',

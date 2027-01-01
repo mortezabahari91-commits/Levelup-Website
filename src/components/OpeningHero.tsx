@@ -303,19 +303,13 @@ export function OpeningHero({
                   </span>
                 </div>
 
-                {/* Clickable 3D Book Artwork */}
-                <button
-                  type="button"
-                  onClick={() => onOpenReader(activeBook)}
-                  aria-label={`باز کردن کتابخوان برای ${activeBook.titleFa}`}
-                  className="block w-full text-right focus:outline-none"
-                >
-                  <ProductArtwork
-                    product={activeBook}
-                    speaker={activeSpeaker}
-                    className="!aspect-[4/3.6] sm:!aspect-[4/3.7]"
-                  />
-                </button>
+                {/* Interactive 3D Turnable Book Artwork */}
+                <ProductArtwork
+                  product={activeBook}
+                  speaker={activeSpeaker}
+                  onOpen={() => onOpenReader(activeBook)}
+                  className="!aspect-[4/3.6] sm:!aspect-[4/3.7]"
+                />
 
                 {/* Active Book Info & Direct Actions */}
                 <div className="space-y-4 border-t border-[rgba(236,235,230,0.09)] p-5 text-right">

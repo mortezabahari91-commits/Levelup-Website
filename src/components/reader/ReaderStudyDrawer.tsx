@@ -433,6 +433,7 @@ export function ReaderStudyDrawer({
                         {formatChapterBadgeFa({
                           index: hit.chapterIndex,
                           titleFa: hit.chapterTitleFa,
+                          badgeFa: hit.chapterBadgeFa,
                         })}{' '}
                         · {hit.chapterTitleFa}
                       </p>
